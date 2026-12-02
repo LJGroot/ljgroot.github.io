@@ -307,6 +307,25 @@ footer {
   height: 460px;
 }
 
+.filtered-pyramid-card {
+  height: auto;
+  overflow: visible;
+}
+
+.filtered-pyramid-chart-container {
+  position: relative;
+  height: 980px;
+}
+
+.filtered-pyramid-filters {
+  font-size: .9rem;
+  margin-top: -.5rem;
+}
+
+.filtered-pyramid-card canvas {
+  max-height: none !important;
+}
+
 /* table pagination */
 .table-pagination {
   display: flex;

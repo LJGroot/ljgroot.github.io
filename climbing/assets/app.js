@@ -46,6 +46,18 @@
   let supabase;
   let sends = [];
   let charts = [];
+  let filteredPyramidChart;
+
+  const ascentTypes = [
+    { key: "RP", label: "RP", color: "#0072B2" },
+    { key: "FL", label: "FL", color: "#d6b00a" },
+    { key: "OS", label: "OS", color: "#009E73" }
+  ];
+
+  const ropeStyles = [
+    { key: "LD", label: "LD" },
+    { key: "TR", label: "TR" }
+  ];
 
   /* The public index page sets this global boolean; admin.html does not. */
   const readOnly = window.CLIMBING_READ_ONLY === true;
@@ -132,6 +144,83 @@
     return context.createPattern(canvas, "repeat");
   }
 
+  function createPyramidChart(
+    canvas,
+    chartSends,
+    pyramidGrades,
+    gradeBounds = {},
+    showEveryGradeLabel = false
+  ) {
+    const pyramidCounts = Object.fromEntries(
+      grades.map(grade => [
+        grade,
+        Object.fromEntries(
+          ascentTypes.map(ascentType => [
+            ascentType.key,
+            { LD: 0, TR: 0 }
+          ])
+        )
+      ])
+    );
+
+    chartSends.forEach(send => {
+      const style = send.style || "TR";
+
+      if (
+        pyramidCounts[send.grade] &&
+        pyramidCounts[send.grade][send.ascent_type] &&
+        pyramidCounts[send.grade][send.ascent_type][style] !== undefined
+      ) {
+        pyramidCounts[send.grade][send.ascent_type][style]++;
+      }
+    });
+
+    const pyramidDatasets = ascentTypes.flatMap(ascentType =>
+      ropeStyles.map(ropeStyle => ({
+        label: `${ascentType.label} · ${ropeStyle.label}`,
+        data: pyramidGrades.map(
+          grade => pyramidCounts[grade][ascentType.key][ropeStyle.key]
+        ),
+        backgroundColor: ropeStyle.key === "LD"
+          ? stripedPattern(ascentType.color)
+          : ascentType.color,
+        borderColor: ascentType.color,
+        borderWidth: 1
+      }))
+    );
+
+    return new Chart(canvas, {
+      type: "bar",
+      data: {
+        labels: pyramidGrades,
+        datasets: pyramidDatasets
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            stacked: true,
+            beginAtZero: true,
+            ticks: { precision: 0 },
+            title: { display: true, text: "Number of sends" }
+          },
+          y: {
+            stacked: true,
+            ...gradeBounds,
+            ticks: showEveryGradeLabel ? { autoSkip: false } : {},
+            title: { display: true, text: "Grade" }
+          }
+        },
+        plugins: {
+          legend: { display: true, position: "top" },
+          tooltip: { mode: "index", intersect: false }
+        }
+      }
+    });
+  }
+
   /* Fetch sends from the restricted public view or the private admin table. */
   async function loadSends() {
     const tableName = readOnly ? "public_sends" : "sends";
@@ -211,8 +300,8 @@
     $("#goal-year").textContent = `${currentYear} Goal Progress`;
     $("#goal-progress").textContent = `${goalCount} / ${yearlyGoal}`;
 
-    renderTable();
     renderCharts(validSends);
+    renderTable();
   }
 
   /* Filter, search, sort, paginate, and write the send-log rows to the document. */
@@ -382,6 +471,11 @@ function renderTable() {
     .filter(send => !year || String(send.sent_on || "").startsWith(`${year}-`))
     .filter(matchesSearch)
     .sort((a, b) => b.sent_on.localeCompare(a.sent_on));
+  const activeFilters = [];
+  if (query) activeFilters.push(`Search: ${query}`);
+  if (type) activeFilters.push(`Ascent type: ${type}`);
+  if (style) activeFilters.push(`Style: ${style === "LD" ? "Lead" : "Top rope"}`);
+  if (year) activeFilters.push(`Year: ${year}`);
 
   const totalPages = Math.max(1, Math.ceil(shown.length / TABLE_PAGE_SIZE));
   tablePage = Math.max(1, Math.min(tablePage, totalPages));
@@ -421,6 +515,8 @@ function renderTable() {
         ? "No sends match the filters."
         : "Correct the search syntax to see matching sends."}</td></tr>`;
 
+  renderFilteredPyramid(shown, activeFilters, searchError.hidden);
+
   if (!readOnly) {
     document.querySelectorAll(".edit").forEach(button => {
       button.onclick = () => {
@@ -431,10 +527,70 @@ function renderTable() {
   }
 }
 
+  function renderFilteredPyramid(filteredSends, activeFilters, searchIsValid) {
+    const card = $("#filtered-pyramid-card");
+    const description = $("#filtered-pyramid-description");
+    const filterSummary = $("#filtered-pyramid-active-filters");
+    const chartContainer = $("#filtered-pyramid-chart-container");
+    const canvas = $("#filtered-pyramid-chart");
+
+    filteredPyramidChart?.destroy();
+    filteredPyramidChart = null;
+    card.hidden = activeFilters.length === 0;
+
+    if (card.hidden) return;
+
+    filterSummary.textContent = `Active filters: ${activeFilters.join(" · ")}`;
+
+    if (!searchIsValid) {
+      description.textContent = "Correct the search syntax to see matching sends.";
+      canvas.hidden = true;
+      return;
+    }
+
+    if (!filteredSends.length) {
+      description.textContent = "No sends match the current filters.";
+      canvas.hidden = true;
+      return;
+    }
+
+    const matchedGradeIndices = filteredSends
+      .map(send => grades.indexOf(send.grade))
+      .filter(index => index >= 0);
+
+    if (!matchedGradeIndices.length) {
+      description.textContent = "The matching sends have no recognised grades.";
+      canvas.hidden = true;
+      return;
+    }
+
+    const lowestGradeIndex = Math.min(...matchedGradeIndices);
+    const highestGradeIndex = Math.max(...matchedGradeIndices);
+    const firstGradeIndex = Math.max(0, lowestGradeIndex - 1);
+    const lastGradeIndex = Math.min(grades.length - 1, highestGradeIndex + 1);
+    const pyramidGrades = grades
+      .slice(firstGradeIndex, lastGradeIndex + 1)
+      .reverse();
+
+    description.textContent =
+      `${filteredSends.length} matching sends · displaying ${grades[firstGradeIndex]}–${grades[lastGradeIndex]}.`;
+    canvas.hidden = false;
+    chartContainer.style.height = `${pyramidGrades.length * 30 + 110}px`;
+    filteredPyramidChart = createPyramidChart(
+      canvas,
+      filteredSends,
+      pyramidGrades,
+      {},
+      true
+    );
+  }
+
   /* Destroy existing chart instances, then create fresh chart instances from current data. */
   function renderCharts(validSends) {
     charts.forEach(chart => chart.destroy());
     charts = [];
+    filteredPyramidChart?.destroy();
+    filteredPyramidChart = null;
 
     /* Chronological copy of all sends is used for historical progression calculations. */
     const chronological = [...sends].sort((a, b) =>
@@ -514,97 +670,17 @@ function renderTable() {
       }
     }));
 
-    /* Each ascent type has a short legend key and a colour. */
-    const ascentTypes = [
-      { key: "RP", label: "RP", color: "#0072B2" },
-      { key: "FL", label: "FL", color: "#d6b00a" },
-      { key: "OS", label: "OS", color: "#009E73" }
-    ];
-
-    /* Lead uses stripes; top rope uses solid fills. */
-    const ropeStyles = [
-      { key: "LD", label: "LD" },
-      { key: "TR", label: "TR" }
-    ];
-
-    /* Create nested zero counters: grade -> ascent type -> style. */
-    const pyramidCounts = Object.fromEntries(
-      grades.map(grade => [
-        grade,
-        Object.fromEntries(
-          ascentTypes.map(ascentType => [
-            ascentType.key,
-            { LD: 0, TR: 0 }
-          ])
-        )
-      ])
-    );
-
-    /* Count every send into its matching pyramid category. */
-    sends.forEach(send => {
-      const style = send.style || "TR";
-
-      if (
-        pyramidCounts[send.grade] &&
-        pyramidCounts[send.grade][send.ascent_type] &&
-        pyramidCounts[send.grade][send.ascent_type][style] !== undefined
-      ) {
-        pyramidCounts[send.grade][send.ascent_type][style]++;
-      }
-    });
-
     /* Include 7a and above, displayed highest grade first. */
     const pyramidGrades = grades
       .filter(grade => grades.indexOf(grade) >= grades.indexOf("7a"))
       .reverse();
 
-    /* flatMap produces one stacked-bar dataset for every ascent-type/style combination. */
-    const pyramidDatasets = ascentTypes.flatMap(ascentType =>
-      ropeStyles.map(ropeStyle => ({
-        label: `${ascentType.label} · ${ropeStyle.label}`,
-        data: pyramidGrades.map(
-          grade => pyramidCounts[grade][ascentType.key][ropeStyle.key]
-        ),
-        backgroundColor: ropeStyle.key === "LD"
-          ? stripedPattern(ascentType.color)
-          : ascentType.color,
-        borderColor: ascentType.color,
-        borderWidth: 1
-      }))
-    );
-
-    /* Build and save the stacked horizontal grade-pyramid chart. */
-    charts.push(new Chart($("#pyramid-chart"), {
-      type: "bar",
-      data: {
-        labels: pyramidGrades,
-        datasets: pyramidDatasets
-      },
-      options: {
-        indexAxis: "y",
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          x: {
-            stacked: true,
-            beginAtZero: true,
-            ticks: { precision: 0 },
-            title: { display: true, text: "Number of sends" }
-          },
-          /* Change y- axis bounds here */
-          y: {
-            stacked: true,
-            min: "8a",
-            max: "7a",
-            title: { display: true, text: "Grade" }
-          }
-        },
-        plugins: {
-          legend: { display: true, position: "top" },
-          tooltip: { mode: "index", intersect: false }
-        }
-      }
-    }));
+    charts.push(createPyramidChart(
+      $("#pyramid-chart"),
+      sends,
+      pyramidGrades,
+      { min: "8a", max: "7a" }
+    ));
 
     /* Initialise grade -> ascent type -> style counters to zero. */
     const gradeSendCounts = Object.fromEntries(
