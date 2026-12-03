@@ -19,9 +19,8 @@ This folder contains code (HTML/CSS, JavaScript, and SQL) for a progression dash
   - Progress chart
   - Grade pyramid for logged sends 7a and harder
   - Interactive table with logged sends
-  - Filtered grade pyramid below the send log, shown when search or filters are active
-    with active filters listed and a y-axis spanning one grade beyond the filtered
-    sends at each end where available
+  - Grade pyramid below the send log, always visible, with active filters listed
+    and a y-axis spanning one grade beyond matching sends at each end where available
 - Score logic for sent routes:
   - Based on French grading system
     - base number grade (1 - 9)

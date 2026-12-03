@@ -215,7 +215,11 @@
         },
         plugins: {
           legend: { display: true, position: "top" },
-          tooltip: { mode: "index", intersect: false }
+          tooltip: {
+            mode: "index",
+            intersect: true,
+            position: "nearest"
+          }
         }
       }
     });
@@ -536,11 +540,10 @@ function renderTable() {
 
     filteredPyramidChart?.destroy();
     filteredPyramidChart = null;
-    card.hidden = activeFilters.length === 0;
-
-    if (card.hidden) return;
-
-    filterSummary.textContent = `Active filters: ${activeFilters.join(" · ")}`;
+    card.hidden = false;
+    filterSummary.textContent = activeFilters.length
+      ? `Active filters: ${activeFilters.join(" · ")}`
+      : "Active filters: None";
 
     if (!searchIsValid) {
       description.textContent = "Correct the search syntax to see matching sends.";
@@ -549,7 +552,9 @@ function renderTable() {
     }
 
     if (!filteredSends.length) {
-      description.textContent = "No sends match the current filters.";
+      description.textContent = activeFilters.length
+        ? "No sends match the current filters."
+        : "No filters are active, and there are no sends to display.";
       canvas.hidden = true;
       return;
     }
@@ -572,8 +577,11 @@ function renderTable() {
       .slice(firstGradeIndex, lastGradeIndex + 1)
       .reverse();
 
+    const filterDescription = activeFilters.length
+      ? `${filteredSends.length} matching sends`
+      : `No filters are active · showing all ${filteredSends.length} sends`;
     description.textContent =
-      `${filteredSends.length} matching sends · displaying ${grades[firstGradeIndex]}–${grades[lastGradeIndex]}.`;
+      `${filterDescription} · displaying ${grades[firstGradeIndex]}–${grades[lastGradeIndex]}.`;
     canvas.hidden = false;
     chartContainer.style.height = `${pyramidGrades.length * 30 + 110}px`;
     filteredPyramidChart = createPyramidChart(
