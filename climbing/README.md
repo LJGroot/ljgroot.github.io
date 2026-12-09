@@ -27,13 +27,13 @@ This folder contains code (HTML/CSS, JavaScript, and SQL) for a progression dash
     - base number grade (1 - 9)
       - open ended scale but no routes graded higher than 9 currently exist.
     - letter (a, b, c) and + symbol modifiers
-      - total of 3 * 2 = 6 increments per base grade
+      - total of 3 × 2 = 6 increments per base grade
   - Lower limit 5a, upper limit 9c+
     - grades indexed with 5a as starting point (0)
-  - 500 + (index * (100 * (1/6)))
+  - 500 + index × (100 ÷ 6)
     - examples
-      - 6a+ -> 500 + 7 * (100 * (1/6)) = 616.67
-      - 7b  -> 500 + 14 * (100 * (1/6)) = 733.33
+      - 6a+ → 500 + 7 × (100 ÷ 6) = 616.67
+      - 7b  → 500 + 14 × (100 ÷ 6) = 733.33
   - RP = base grade value
   - FL = base grade value plus 10
   - OS = base grade value plus 15
@@ -50,7 +50,7 @@ You can do this by creating a new repository called [username].github.io in your
 
 ### 1. Create a Supabase project
 
-Create a project at https://supabase.com.
+Create a project at <https://supabase.com>.
 
 ### 2. Create the database table
 
