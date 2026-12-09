@@ -40,7 +40,6 @@ This folder contains code (HTML/CSS, JavaScript, and SQL) for a progression dash
   - Valid sends are those from the previous 180 days.
   - Mean of top 10 valid sends is used to calculate current climbing level.
 
-
 ## Setup
 
 ### 0. Create a location to host the dashboard
@@ -55,9 +54,9 @@ Create a project at <https://supabase.com>.
 ### 2. Create the database table
 
 Open:
-    
+
     SQL Editor → New query
-    
+
 Copy the entire contents of `supabase-schema.sql`, paste it, and run it.
 
 If you already have a climbing tracker database, run
@@ -75,72 +74,72 @@ grant delete on table public.sends to authenticated;
 For an existing setup, also run this once to enable yearly goal tracking:
 
 ```sql
-create table if not exists public.yearly_goals (
-  user_id uuid not null default auth.uid()
-    references auth.users(id) on delete cascade,
-  year integer not null check (year >= 2000),
-  target integer not null check (target > 0),
-  primary key (user_id, year)
-);
+    create table if not exists public.yearly_goals (
+      user_id uuid not null default auth.uid()
+        references auth.users(id) on delete cascade,
+      year integer not null check (year >= 2000),
+      target integer not null check (target > 0),
+      primary key (user_id, year)
+    );
 
-alter table public.yearly_goals enable row level security;
+    alter table public.yearly_goals enable row level security;
 
-create policy "Users can view their own yearly goals"
-on public.yearly_goals for select to authenticated
-using ((select auth.uid()) = user_id);
+    create policy "Users can view their own yearly goals"
+    on public.yearly_goals for select to authenticated
+    using ((select auth.uid()) = user_id);
 
-create policy "Users can add their own yearly goals"
-on public.yearly_goals for insert to authenticated
-with check ((select auth.uid()) = user_id);
+    create policy "Users can add their own yearly goals"
+    on public.yearly_goals for insert to authenticated
+    with check ((select auth.uid()) = user_id);
 
-create policy "Users can update their own yearly goals"
-on public.yearly_goals for update to authenticated
-using ((select auth.uid()) = user_id)
-with check ((select auth.uid()) = user_id);
+    create policy "Users can update their own yearly goals"
+    on public.yearly_goals for update to authenticated
+    using ((select auth.uid()) = user_id)
+    with check ((select auth.uid()) = user_id);
 
-grant select, insert, update on table public.yearly_goals to authenticated;
+    grant select, insert, update on table public.yearly_goals to authenticated;
 
-create or replace view public.public_yearly_goals as
-select year, target
-from public.yearly_goals;
+    create or replace view public.public_yearly_goals as
+    select year, target
+    from public.yearly_goals;
 
-grant select on public.public_yearly_goals to anon, authenticated;
-grant usage on schema public to anon, authenticated;
+    grant select on public.public_yearly_goals to anon, authenticated;
+    grant usage on schema public to anon, authenticated;
 ```
 
 ### 3. Create your account and password
 
 Go to:
-    
+
     Authentication → Users
-    
+
 Create a user with your email address and your own password.
 
 For a personal tracker, disable new public sign-ups after creating your account:
-    
+
     Authentication → Providers → Email
-    
+
 This password is managed by Supabase. It is not stored in the GitHub repository.
 
 ### 4. Configure allowed URLs
 
 In Supabase, go to:
-    
+
     Authentication → URL Configuration
     
 Set:
-    
+
     Site URL:
     https://[username].github.io/
     
 Add this Redirect URL:
-    
+
     https://[username].github.io/
     
 ### 5. Add the project credentials
 
 In Supabase:
-    
+
     Project Settings → API
     
 Copy:
@@ -155,20 +154,21 @@ Never use or publish the `service_role` key in this project.
 ### 6. Import historic sends
 
 Export any archival sends in CSV format with exactly these column names:
-    
+
     gym_crag,sent_on,route,grade,ascent_type,style,environment
 
-Notes: 
-  - gym_crag: character string
-  - sent_on: date, use format YYYY-MM-DD
-  - route: character string
-  - grade: French grading style, lower than 6a not allowed in current app.js code
-  - ascent_type: RP, FL, OS (redpoint, flash, on-sight)
-  - style: TR, LD (toprope, lead)
-  - environment: `indoor` for gym routes or `outdoor` for natural rock
-   
+Notes:
+
+- gym_crag: character string
+- sent_on: date, use format YYYY-MM-DD
+- route: character string
+- grade: French grading style, lower than 6a not allowed in current app.js code
+- ascent_type: RP, FL, OS (redpoint, flash, on-sight)
+- style: TR, LD (toprope, lead)
+- environment: `indoor` for gym routes or `outdoor` for natural rock
+
 Example:
-    
+
     gym_crag,sent_on,route,grade,ascent_type,style,environment
     HS,2026-10-01,Wit crimps,7a+,RP,TR,indoor
     Cuzoul plage,2026-08-07,Vibrosaure,7a+,RP,LD,outdoor
@@ -184,10 +184,10 @@ In the repository that powers `[username].github.io`:
 2. Copy all files (`README.md`, `index.html`, `admin.html`, `supabase-schema.sql`) and `assets` folder (containing `app.js`, `config.js`, `styles.css`).
 3. Commit and push.
 
-Make sure that the workflow Deploy to GitHub Pages is enabled (see Actions). 
+Make sure that the workflow Deploy to GitHub Pages is enabled (see Actions).
 
 If the page was deployed in a `/climbing/` subfolder, the page will be available at:
-    
+
     https://[username].github.io/climbing/
 
 If the page was deployed in the root folder, the page will be available at:

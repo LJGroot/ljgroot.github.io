@@ -585,7 +585,7 @@ function renderTable() {
 
     const filterDescription = activeFilters.length
       ? `${filteredSends.length} matching sends`
-      : `No filters are active · showing all ${filteredSends.length} sends`;
+      : `No filters are active · showing all ${filteredSends.length} logged sends`;
     description.textContent =
       `${filterDescription} · displaying ${grades[firstGradeIndex]}–${grades[lastGradeIndex]}.`;
     canvas.hidden = false;
