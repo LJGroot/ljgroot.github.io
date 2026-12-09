@@ -625,6 +625,8 @@ function renderTable() {
       chronological.map(send => send.sent_on)
     )].filter(date => date >= PROGRESS_START_DATE);
 
+    const progressSendsByDate = [];
+
     /* Calculate one top-ten average score for each progression-chart date. */
     const progressLevels = progressDates.map(referenceDate => {
       const reference = new Date(referenceDate + "T00:00:00");
@@ -643,6 +645,7 @@ function renderTable() {
         .sort((a, b) => sendScore(b) - sendScore(a))
         .slice(0, SCORE_WINDOW_SIZE);
 
+      progressSendsByDate.push(topTenAtThatTime);
       return averageTopTenScore(topTenAtThatTime);
     });
 
@@ -679,6 +682,22 @@ function renderTable() {
               label: context => {
                 const score = context.raw;
                 return `Top-ten score: ${nearestGrade(score)} (${score.toFixed(1)})`;
+              },
+              afterBody: contexts => {
+                const topTen = progressSendsByDate[contexts[0].dataIndex];
+                const missingSlots = SCORE_WINDOW_SIZE - topTen.length;
+                const details = [
+                  "Routes used:",
+                  ...topTen.map(send => `${send.grade} ${send.ascent_type}`)
+                ];
+
+                if (missingSlots > 0) {
+                  details.push(
+                    `${missingSlots} missing slot${missingSlots === 1 ? "" : "s"}: 5a baseline`
+                  );
+                }
+
+                return details;
               }
             }
           }
