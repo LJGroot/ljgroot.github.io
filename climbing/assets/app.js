@@ -26,6 +26,7 @@
 
   /* Number of rows rendered on each table page. */
   const TABLE_PAGE_SIZE = 30;
+  const SCORE_WINDOW_SIZE = 10;
 
   const currentYear = new Date().getFullYear();
   const DEFAULT_YEARLY_GOAL = 16;
@@ -66,6 +67,16 @@
   const sendScore = send =>
     baseScores[send.grade] +
     ({ RP: 0, FL: 10, OS: 15 }[send.ascent_type] || 0);
+
+  const averageTopTenScore = topTen => {
+    if (!topTen.length) {
+      return null;
+    }
+
+    const total = topTen.reduce((sum, send) => sum + sendScore(send), 0);
+    const missingSlots = SCORE_WINDOW_SIZE - topTen.length;
+    return (total + missingSlots * baseScores["5a"]) / SCORE_WINDOW_SIZE;
+  };
 
   /* A send is valid if its recorded date is no more than 180 days old. */
   const isValid = send => {
@@ -267,15 +278,13 @@
     /* Copy first, so sorting does not mutate validSends. Keep the highest ten scores. */
     const topTen = [...validSends]
       .sort((a, b) => sendScore(b) - sendScore(a))
-      .slice(0, 10);
+      .slice(0, SCORE_WINDOW_SIZE);
 
-    /* Average the selected sends, then convert the score back to the nearest grade. */
-    const currentLevel = topTen.length
-      ? nearestGrade(
-          topTen.reduce((sum, send) => sum + sendScore(send), 0) /
-            topTen.length
-        )
-      : "–";
+    /* Fill unused slots with the 5a baseline, then convert to the nearest grade. */
+    const currentScore = averageTopTenScore(topTen);
+    const currentLevel = currentScore === null
+      ? "–"
+      : nearestGrade(currentScore);
 
     /* Since topTen is score-descending, its first entry is the hardest valid send. */
     const hardest = topTen[0];
@@ -632,16 +641,9 @@ function renderTable() {
 
       const topTenAtThatTime = validAtThatTime
         .sort((a, b) => sendScore(b) - sendScore(a))
-        .slice(0, 10);
+        .slice(0, SCORE_WINDOW_SIZE);
 
-      if (!topTenAtThatTime.length) {
-        return null;
-      }
-
-      return topTenAtThatTime.reduce(
-        (total, send) => total + sendScore(send),
-        0
-      ) / topTenAtThatTime.length;
+      return averageTopTenScore(topTenAtThatTime);
     });
 
     /* Build and save the progression-chart instance. */
@@ -650,7 +652,7 @@ function renderTable() {
       data: {
         labels: progressDates.map(formatDate),
         datasets: [{
-          label: "Average top 10 valid sends",
+          label: "Top 10 (5a baseline for missing slots)",
           data: progressLevels,
           borderColor: "#0d6b64",
           backgroundColor: "#0d6b6420",
@@ -676,7 +678,7 @@ function renderTable() {
             callbacks: {
               label: context => {
                 const score = context.raw;
-                return `Average top 10: ${nearestGrade(score)} (${score.toFixed(1)})`;
+                return `Top-ten score: ${nearestGrade(score)} (${score.toFixed(1)})`;
               }
             }
           }

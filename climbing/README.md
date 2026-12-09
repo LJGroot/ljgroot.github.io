@@ -38,7 +38,8 @@ This folder contains code (HTML/CSS, JavaScript, and SQL) for a progression dash
   - FL = base grade value plus 10
   - OS = base grade value plus 15
   - Valid sends are those from the previous 180 days.
-  - Mean of top 10 valid sends is used to calculate current climbing level.
+  - Current climbing level is based on the top 10 valid sends; unused slots
+    are filled with the 5a baseline score (500), not zero.
 
 ## Setup
 
