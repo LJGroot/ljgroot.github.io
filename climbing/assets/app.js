@@ -314,6 +314,7 @@ function renderTable() {
   const query = searchInput.value.trim();
   const type = $("#type-filter").value;
   const style = $("#style-filter").value;
+  const environment = $("#environment-filter").value;
   const yearFilter = $("#year-filter");
   const selectedYear = yearFilter.value;
   const years = [...new Set(
@@ -472,6 +473,7 @@ function renderTable() {
   const shown = [...sends]
     .filter(send => !type || send.ascent_type === type)
     .filter(send => !style || send.style === style)
+    .filter(send => !environment || send.environment === environment)
     .filter(send => !year || String(send.sent_on || "").startsWith(`${year}-`))
     .filter(matchesSearch)
     .sort((a, b) => b.sent_on.localeCompare(a.sent_on));
@@ -479,6 +481,9 @@ function renderTable() {
   if (query) activeFilters.push(`Search: ${query}`);
   if (type) activeFilters.push(`Ascent type: ${type}`);
   if (style) activeFilters.push(`Style: ${style === "LD" ? "Lead" : "Top rope"}`);
+  if (environment) {
+    activeFilters.push(`Environment: ${environment === "indoor" ? "Indoor" : "Outdoor"}`);
+  }
   if (year) activeFilters.push(`Year: ${year}`);
 
   const totalPages = Math.max(1, Math.ceil(shown.length / TABLE_PAGE_SIZE));
@@ -502,6 +507,7 @@ function renderTable() {
       <tr>
         <td>${formatDate(send.sent_on)}</td>
         <td>${escapeHtml(send.gym_crag)}</td>
+        <td>${send.environment === "indoor" ? "Indoor" : "Outdoor"}</td>
         <td>${escapeHtml(send.route || "—")}</td>
         <td>${send.grade}</td>
         <td>${send.ascent_type}</td>
@@ -515,7 +521,7 @@ function renderTable() {
         ${readOnly ? "" : `<td><button class="secondary edit" data-id="${send.id}">Edit</button></td>`}
       </tr>
     `).join("")
-    : `<tr><td colspan="${readOnly ? 8 : 9}">${searchError.hidden
+    : `<tr><td colspan="${readOnly ? 9 : 10}">${searchError.hidden
         ? "No sends match the filters."
         : "Correct the search syntax to see matching sends."}</td></tr>`;
 
@@ -766,6 +772,7 @@ function renderTable() {
     $("#grade").value = send?.grade || "7a";
     $("#ascent-type").value = send?.ascent_type || "RP";
     $("#style").value = send?.style || "TR";
+    $("#environment").value = send?.environment || "";
     $("#form-message").textContent = "";
     $("#delete-send").disabled = false;
     $("#delete-send").classList.toggle("hidden", !send);
@@ -800,14 +807,19 @@ function renderTable() {
         item.gym_crag &&
         item.sent_on &&
         item.grade &&
-        item.ascent_type
+        item.ascent_type &&
+        item.style &&
+        item.environment &&
+        ["indoor", "outdoor"].includes(item.environment.toLowerCase())
       )
       .map(item => ({
         gym_crag: item.gym_crag,
         sent_on: item.sent_on,
         route: item.route || "",
         grade: item.grade,
-        ascent_type: item.ascent_type.toUpperCase()
+        ascent_type: item.ascent_type.toUpperCase(),
+        style: item.style.toUpperCase(),
+        environment: item.environment.toLowerCase()
       }));
   }
 
@@ -817,7 +829,10 @@ function renderTable() {
     const rows = parseCsv(text);
 
     if (!rows.length) {
-      alert("No valid rows were found. Check the expected CSV column names.");
+      alert(
+        "No valid rows were found. Check the CSV columns and include " +
+        "environment as indoor or outdoor."
+      );
       return;
     }
 
@@ -987,6 +1002,12 @@ function renderTable() {
       renderTable();
     });
 
+    /* Return to the first table page whenever the environment filter changes. */
+    $("#environment-filter").addEventListener("change", () => {
+      tablePage = 1;
+      renderTable();
+    });
+
     /* Return to the first table page whenever the year filter changes. */
     $("#year-filter").addEventListener("change", () => {
       tablePage = 1;
@@ -1018,7 +1039,8 @@ function renderTable() {
           route: $("#route").value.trim(),
           grade: $("#grade").value,
           ascent_type: $("#ascent-type").value,
-          style: $("#style").value
+          style: $("#style").value,
+          environment: $("#environment").value
         };
 
         const result = id

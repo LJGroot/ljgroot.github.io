@@ -127,15 +127,18 @@
           </div>
         </div>
 
+        <p class="import-help"><a href="sends-template.csv" download>Download CSV template</a></p>
         <p class="import-help">
           CSV columns: 
           <ul>
             <li><code>gym_crag</code>, <code>sent_on</code>,
-          <code>route</code>, <code>grade</code>, <code>ascent_type</code>, <code>style</code>.</li>
+          <code>route</code>, <code>grade</code>, <code>ascent_type</code>,
+          <code>style</code>, <code>environment</code>.</li>
+          <li><code>environment</code>: <code>indoor</code> for gym routes or <code>outdoor</code> for natural rock.</li>
           <li>
             Delimiter: ",". 
           </li>
-          <li>Date format: MM/DD/YYYY</li>
+          <li>Date format: YYYY-MM-DD</li>
           </ul>
         </p>
 
@@ -152,6 +155,11 @@
             <option value="TR">Top rope (TR)</option>
             <option value="LD">Lead (LD)</option>
           </select>
+          <select id="environment-filter" aria-label="Filter by climbing environment">
+            <option value="">Indoor and outdoor</option>
+            <option value="indoor">Indoor</option>
+            <option value="outdoor">Outdoor</option>
+          </select>
           <select id="year-filter" aria-label="Filter by year">
             <option value="">All years</option>
           </select>
@@ -163,6 +171,7 @@
               <tr>
                 <th>Date</th>
                 <th>Gym / crag</th>
+                <th>Environment</th>
                 <th>Route</th>
                 <th>Grade</th>
                 <th>Type</th>
@@ -237,6 +246,15 @@
         <select id="style" required>
         <option value="TR">Top rope (TR)</option>
         <option value="LD">Lead (LD)</option>
+        </select>
+      </label>
+
+      <label>
+        Environment
+        <select id="environment" required>
+          <option value="" selected disabled>Choose environment</option>
+          <option value="indoor">Indoor</option>
+          <option value="outdoor">Outdoor</option>
         </select>
       </label>
 

@@ -7,6 +7,7 @@ This folder contains code (HTML/CSS, JavaScript, and SQL) for a progression dash
 - Sign-in screen using Supabase Auth.
 - Private cloud database.
 - Add and edit sends.
+- Record whether each send was indoors or outdoors and filter the send log by environment.
 - Delete sends from the admin edit form after confirmation.
 - CSV import.
 - Send-log search supports exact grades (`grade:7a`), ordinal comparisons
@@ -58,6 +59,12 @@ Open:
     SQL Editor → New query
     
 Copy the entire contents of `supabase-schema.sql`, paste it, and run it.
+
+If you already have a climbing tracker database, run
+`supabase-environment-migration.sql` once instead. It adds the environment
+column, labels the exact gym names `HS`, `Centraal`, `Noardwand`, `NCC`,
+`Rotterdam`, and `CN Amsterdam` as indoor, and labels other existing locations
+as outdoor. It also updates the public view used by the index dashboard.
 
 If the table is already set up, run this once to enable deletes for signed-in users:
 
@@ -149,23 +156,25 @@ Never use or publish the `service_role` key in this project.
 
 Export any archival sends in CSV format with exactly these column names:
     
-    gym_crag,sent_on,route,grade,ascent_type,style
+    gym_crag,sent_on,route,grade,ascent_type,style,environment
 
 Notes: 
   - gym_crag: character string
   - sent_on: date, use format YYYY-MM-DD
   - route: character string
   - grade: French grading style, lower than 6a not allowed in current app.js code
-  - ascent_style: RP, FL, OS (redpoint, flash, on-sight)
+  - ascent_type: RP, FL, OS (redpoint, flash, on-sight)
   - style: TR, LD (toprope, lead)
+  - environment: `indoor` for gym routes or `outdoor` for natural rock
    
 Example:
     
-    gym_crag,sent_on,route,grade,ascent_type,style
-    HS,2026-10-01,Wit crimps,7a+,RP,TR
-    Cuzoul plage,2026-08-07,Vibrosaure,7a+,RP,LD
+    gym_crag,sent_on,route,grade,ascent_type,style,environment
+    HS,2026-10-01,Wit crimps,7a+,RP,TR,indoor
+    Cuzoul plage,2026-08-07,Vibrosaure,7a+,RP,LD,outdoor
     
-After signing in, use the `Import CSV` button on the tracker page.
+After signing in, download the CSV template from the admin page, fill it in,
+and use the `Import CSV` button on the tracker page.
 
 ### 7. Publish with GitHub Pages
 
@@ -187,13 +196,14 @@ If the page was deployed in the root folder, the page will be available at:
 
 ## Privacy
 
-The website files themselves do not contain your climbing data. The data is stored in Supabase. Only your signed-in account can add, update, or delete sends. The public dashboard intentionally makes the send date, gym/crag, route, grade, ascent type, and style visible to anyone; it does not expose the associated user ID.
+The website files themselves do not contain your climbing data. The data is stored in Supabase. Only your signed-in account can add, update, or delete sends. The public dashboard intentionally makes the send date, gym/crag, route, grade, ascent type, style, and environment visible to anyone; it does not expose the associated user ID.
 
 ## Note on filtering in dashboard tiles and grade pyramids
 
 Current `app.js` syntax uses as a definition for hard sends routes graded 7a or harder. This is used for several dashboard tiles and as a bottom value for the grade pyramid. This can be changed in the `app.js` script. Remember to change text in corresponding `article` and `section` elements in both `index.html` and `admin.html` when doing so.
 
 The grade pyramid above the send log shows all logged sends graded 7a or harder.
-When any send-log search or filter is active, a second pyramid appears below the
-log with matching sends and a y-axis range extending one grade below the easiest
-matching send and one grade above the hardest, bounded by the available grades.
+When any send-log search or filter (including the indoor/outdoor environment
+filter) is active, a second pyramid appears below the log with matching sends
+and a y-axis range extending one grade below the easiest matching send and one
+grade above the hardest, bounded by the available grades.

@@ -23,6 +23,8 @@ create table if not exists public.sends (
   style text not null check(
     style in ('TR', 'LD')
   ),
+  environment text not null constraint sends_environment_check
+    check (environment in ('indoor', 'outdoor')),
   created_at timestamptz not null default now()
 );
 
@@ -94,7 +96,8 @@ select
   route,
   grade,
   ascent_type,
-  style
+  style,
+  environment
 from public.sends;
 
 grant select on public.public_sends to anon, authenticated;
