@@ -27,6 +27,7 @@
   /* Number of rows rendered on each table page. */
   const TABLE_PAGE_SIZE = 30;
   const SCORE_WINDOW_SIZE = 10;
+  const FLASH_SCORE_WINDOW_SIZE = 5;
 
   const currentYear = new Date().getFullYear();
   const DEFAULT_YEARLY_GOAL = 16;
@@ -68,14 +69,17 @@
     baseScores[send.grade] +
     ({ RP: 0, FL: 10, OS: 15 }[send.ascent_type] || 0);
 
-  const averageTopTenScore = topTen => {
-    if (!topTen.length) {
+  const averageScoreWithBaseline = (selectedSends, windowSize) => {
+    if (!selectedSends.length) {
       return null;
     }
 
-    const total = topTen.reduce((sum, send) => sum + sendScore(send), 0);
-    const missingSlots = SCORE_WINDOW_SIZE - topTen.length;
-    return (total + missingSlots * baseScores["5a"]) / SCORE_WINDOW_SIZE;
+    const total = selectedSends.reduce(
+      (sum, send) => sum + sendScore(send),
+      0
+    );
+    const missingSlots = windowSize - selectedSends.length;
+    return (total + missingSlots * baseScores["5a"]) / windowSize;
   };
 
   /* A send is valid if its recorded date is no more than 180 days old. */
@@ -96,6 +100,14 @@
       month: "short",
       year: "numeric"
     }).format(new Date(date + "T00:00:00"));
+
+  const axisDateFormatter = new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "2-digit"
+  });
+  const formatAxisDate = date =>
+    axisDateFormatter.format(new Date(date + "T00:00:00"));
 
   /* Find the grade whose base score is closest to the supplied numerical score. */
   function nearestGrade(score) {
@@ -281,7 +293,7 @@
       .slice(0, SCORE_WINDOW_SIZE);
 
     /* Fill unused slots with the 5a baseline, then convert to the nearest grade. */
-    const currentScore = averageTopTenScore(topTen);
+    const currentScore = averageScoreWithBaseline(topTen, SCORE_WINDOW_SIZE);
     const currentLevel = currentScore === null
       ? "–"
       : nearestGrade(currentScore);
@@ -625,10 +637,8 @@ function renderTable() {
       chronological.map(send => send.sent_on)
     )].filter(date => date >= PROGRESS_START_DATE);
 
-    const progressSendsByDate = [];
-
-    /* Calculate one top-ten average score for each progression-chart date. */
-    const progressLevels = progressDates.map(referenceDate => {
+    /* Calculate overall and flash/onsight scores for each chart date. */
+    const progressionByDate = progressDates.map(referenceDate => {
       const reference = new Date(referenceDate + "T00:00:00");
 
       /* Keep sends made between the reference date and 180 days before it. */
@@ -641,34 +651,76 @@ function renderTable() {
         return daysDifference >= 0 && daysDifference <= 180;
       });
 
-      const topTenAtThatTime = validAtThatTime
+      const topTenAtThatTime = [...validAtThatTime]
         .sort((a, b) => sendScore(b) - sendScore(a))
         .slice(0, SCORE_WINDOW_SIZE);
+      const topFlashSendsAtThatTime = validAtThatTime
+        .filter(send => send.ascent_type === "FL" || send.ascent_type === "OS")
+        .sort((a, b) => sendScore(b) - sendScore(a))
+        .slice(0, FLASH_SCORE_WINDOW_SIZE);
 
-      progressSendsByDate.push(topTenAtThatTime);
-      return averageTopTenScore(topTenAtThatTime);
+      return {
+        overallSends: topTenAtThatTime,
+        flashSends: topFlashSendsAtThatTime,
+        overallScore: averageScoreWithBaseline(
+          topTenAtThatTime,
+          SCORE_WINDOW_SIZE
+        ),
+        flashScore: averageScoreWithBaseline(
+          topFlashSendsAtThatTime,
+          FLASH_SCORE_WINDOW_SIZE
+        )
+      };
     });
+
+    const maxProgressTicks = window.matchMedia("(max-width: 760px)").matches
+      ? 14
+      : 20;
 
     /* Build and save the progression-chart instance. */
     charts.push(new Chart($("#progress-chart"), {
       type: "line",
       data: {
         labels: progressDates.map(formatDate),
-        datasets: [{
-          label: "Top 10 (5a baseline for missing slots)",
-          data: progressLevels,
-          borderColor: "#0d6b64",
-          backgroundColor: "#0d6b6420",
-          tension: 0.25,
-          pointRadius: 4,
-          pointHoverRadius: 6,
-          fill: true
-        }]
+        datasets: [
+          {
+            label: "Overall top-ten score",
+            data: progressionByDate.map(point => point.overallScore),
+            borderColor: "#0d6b64",
+            backgroundColor: "#0d6b6420",
+            tension: 0.25,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            fill: true
+          },
+          {
+            label: "Flash + onsight top-five score",
+            data: progressionByDate.map(point => point.flashScore),
+            borderColor: "#B04A8F",
+            backgroundColor: "#B04A8F20",
+            borderDash: [6, 4],
+            tension: 0.25,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            fill: false
+          }
+        ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         scales: {
+          x: {
+            offset: false,
+            ticks: {
+              align: "inner",
+              maxRotation: 90,
+              minRotation: 90,
+              padding: 2,
+              maxTicksLimit: maxProgressTicks,
+              callback: value => formatAxisDate(progressDates[value])
+            }
+          },
           y: {
             suggestedMin: 693,
             ticks: {
@@ -681,14 +733,22 @@ function renderTable() {
             callbacks: {
               label: context => {
                 const score = context.raw;
-                return `Top-ten score: ${nearestGrade(score)} (${score.toFixed(1)})`;
+                return `${context.dataset.label}: ${nearestGrade(score)} (${score.toFixed(1)})`;
               },
-              afterBody: contexts => {
-                const topTen = progressSendsByDate[contexts[0].dataIndex];
-                const missingSlots = SCORE_WINDOW_SIZE - topTen.length;
+              afterBody: contexts => contexts.flatMap(context => {
+                const point = progressionByDate[context.dataIndex];
+                const selectedSends = context.datasetIndex === 0
+                  ? point.overallSends
+                  : point.flashSends;
+                const windowSize = context.datasetIndex === 0
+                  ? SCORE_WINDOW_SIZE
+                  : FLASH_SCORE_WINDOW_SIZE;
+                const missingSlots = windowSize - selectedSends.length;
                 const details = [
-                  "Routes used:",
-                  ...topTen.map(send => `${send.grade} ${send.ascent_type}`)
+                  `${context.dataset.label} routes used:`,
+                  ...selectedSends.map(
+                    send => `${send.grade} ${send.ascent_type}`
+                  )
                 ];
 
                 if (missingSlots > 0) {
@@ -698,7 +758,7 @@ function renderTable() {
                 }
 
                 return details;
-              }
+              })
             }
           }
         }

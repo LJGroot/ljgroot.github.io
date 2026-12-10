@@ -282,6 +282,10 @@ footer {
     grid-template-columns: 1fr;
   }
 
+  .progression-card {
+    padding: 16px 10px;
+  }
+
   .title-row {
     align-items: flex-start;
   }

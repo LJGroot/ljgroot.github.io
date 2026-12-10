@@ -17,7 +17,7 @@ This folder contains code (HTML/CSS, JavaScript, and SQL) for a progression dash
 - Dashboard with
   - highlight tiles:
     - number of valid sends, current level, hardest send, yearly goal
-  - Progress chart
+  - Progress chart comparing the overall top-ten score with a flash/onsight-only score
   - Grade pyramid for logged sends 7a and harder
   - Interactive table with logged sends
   - Grade pyramid below the send log, always visible, with active filters listed
@@ -40,6 +40,8 @@ This folder contains code (HTML/CSS, JavaScript, and SQL) for a progression dash
   - Valid sends are those from the previous 180 days.
   - Current climbing level is based on the top 10 valid sends; unused slots
     are filled with the 5a baseline score (500), not zero.
+  - The flash/onsight chart line uses only flash (FL) and on-sight (OS) sends;
+    it uses the top 5 valid sends, with unused slots filled by the 5a baseline.
 
 ## Setup
 
