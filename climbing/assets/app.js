@@ -24,7 +24,7 @@
     "9a", "9a+", "9b", "9b+", "9c", "9c+",
   ];
 
-  /* Number of rows rendered on each table page. */
+  /* Pagination size and the score-window sizes used by the progression metrics. */
   const TABLE_PAGE_SIZE = 30;
   const SCORE_WINDOW_SIZE = 10;
   const FLASH_SCORE_WINDOW_SIZE = 5;
@@ -32,9 +32,17 @@
   const currentYear = new Date().getFullYear();
   const DEFAULT_YEARLY_GOAL = 16;
 
-  /* Mutable state for the currently selected one-based table page number. */
+  /* Mutable state for the table page and current yearly goal. */
   let tablePage = 1;
   let yearlyGoal = DEFAULT_YEARLY_GOAL;
+  /* Keep each filter category's checked values between table redraws. */
+  const selectedFilters = {
+    type: new Set(),
+    style: new Set(),
+    environment: new Set(),
+    year: new Set(),
+    grade: { min: "", max: "" }
+  };
 
   /*
     Create an object such as { "5a": 500, "5a+": 516.666..., ... }.
@@ -50,12 +58,14 @@
   let charts = [];
   let filteredPyramidChart;
 
+  /* Chart labels and colours for each ascent result. */
   const ascentTypes = [
     { key: "RP", label: "RP", color: "#0072B2" },
     { key: "FL", label: "FL", color: "#d6b00a" },
     { key: "OS", label: "OS", color: "#009E73" }
   ];
 
+  /* Rope-style labels used to split chart datasets. */
   const ropeStyles = [
     { key: "LD", label: "LD" },
     { key: "TR", label: "TR" }
@@ -69,6 +79,7 @@
     baseScores[send.grade] +
     ({ RP: 0, FL: 10, OS: 15 }[send.ascent_type] || 0);
 
+  /* Average a fixed-size score window, treating missing sends as the 5a baseline. */
   const averageScoreWithBaseline = (selectedSends, windowSize) => {
     if (!selectedSends.length) {
       return null;
@@ -106,6 +117,7 @@
     month: "short",
     year: "2-digit"
   });
+  /* Use a shorter year on chart axes to keep date labels compact. */
   const formatAxisDate = date =>
     axisDateFormatter.format(new Date(date + "T00:00:00"));
 
@@ -124,6 +136,7 @@
       }
     }
 
+      /* Local declaration scoped to nearestGrade; prepares and shows the goal dialog. */
     function openGoalDialog() {
       $("#goal-dialog-title").textContent = `Set ${currentYear} goal`;
       $("#goal-target").value = yearlyGoal;
@@ -167,6 +180,7 @@
     return context.createPattern(canvas, "repeat");
   }
 
+  /* Count sends by grade, ascent type, and rope style, then render a stacked pyramid. */
   function createPyramidChart(
     canvas,
     chartSends,
@@ -267,7 +281,9 @@
     render();
   }
 
+  /* Load this year's goal, falling back to the default when none has been saved. */
   async function loadYearlyGoal() {
+    /* Read the current year's target from the public view or the private table. */
     const viewName = readOnly ? "public_yearly_goals" : "yearly_goals";
     const { data, error } = await supabase
       .from(viewName)
@@ -333,22 +349,91 @@
 function renderTable() {
   const searchInput = $("#search");
   const query = searchInput.value.trim();
-  const type = $("#type-filter").value;
-  const style = $("#style-filter").value;
-  const environment = $("#environment-filter").value;
-  const yearFilter = $("#year-filter");
-  const selectedYear = yearFilter.value;
+  /* Build year choices from logged dates while retaining only currently valid selections. */
   const years = [...new Set(
     sends
       .map(send => String(send.sent_on || "").slice(0, 4))
       .filter(year => /^\d{4}$/.test(year))
   )].sort((a, b) => b.localeCompare(a));
-  yearFilter.replaceChildren(
-    new Option("All years", ""),
-    ...years.map(year => new Option(year, year))
-  );
-  yearFilter.value = years.includes(selectedYear) ? selectedYear : "";
-  const year = yearFilter.value;
+  selectedFilters.year.forEach(year => {
+    if (!years.includes(year)) selectedFilters.year.delete(year);
+  });
+  const filterOptions = {
+    type: [
+      { value: "RP", label: "RP" },
+      { value: "FL", label: "FL" },
+      { value: "OS", label: "OS" }
+    ],
+    style: [
+      { value: "TR", label: "Top rope" },
+      { value: "LD", label: "Lead" }
+    ],
+    environment: [
+      { value: "indoor", label: "Indoor" },
+      { value: "outdoor", label: "Outdoor" }
+    ],
+    year: years.map(year => ({ value: year, label: year }))
+  };
+
+  /* Recreate checkbox choices and restore each category's selected values. */
+  Object.entries(filterOptions).forEach(([category, options]) => {
+    const dropdown = $(`[data-filter="${category}"]`);
+    const summary = dropdown.querySelector("summary");
+    const optionList = dropdown.querySelector(".filter-options");
+
+    optionList.replaceChildren(...options.map(({ value, label }) => {
+      const optionLabel = document.createElement("label");
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.dataset.filterCategory = category;
+      checkbox.value = value;
+      checkbox.checked = selectedFilters[category].has(value);
+      optionLabel.append(checkbox, document.createTextNode(label));
+      return optionLabel;
+    }));
+
+    const count = selectedFilters[category].size;
+    summary.textContent = `${{
+      type: "Ascent type",
+      style: "Climbing style",
+      environment: "Environment",
+      year: "Year"
+    }[category]}${count ? ` (${count})` : ""}`;
+  });
+
+  /* Render the grade bounds as two dropdowns using the shared ordered grade scale. */
+  const gradeDropdown = $('[data-filter="grade"]');
+  const gradeOptionList = gradeDropdown.querySelector(".filter-options");
+  gradeOptionList.replaceChildren(...[
+    { key: "min", label: "Minimum grade" },
+    { key: "max", label: "Maximum grade" }
+  ].map(({ key, label }) => {
+    const controlLabel = document.createElement("label");
+    const select = document.createElement("select");
+    controlLabel.classList.add("grade-range-control");
+    controlLabel.append(document.createTextNode(label));
+    select.dataset.gradeBound = key;
+    select.setAttribute("aria-label", label);
+    select.append(new Option("Any grade", ""));
+    const otherBound = key === "min" ? "max" : "min";
+    const otherBoundIndex = grades.indexOf(selectedFilters.grade[otherBound]);
+    /* Keep the minimum at or below the maximum by disabling incompatible choices. */
+    grades.forEach((grade, index) => {
+      const option = new Option(grade, grade);
+      option.disabled = key === "min"
+        ? otherBoundIndex >= 0 && index > otherBoundIndex
+        : otherBoundIndex >= 0 && index < otherBoundIndex;
+      select.append(option);
+    });
+    select.value = selectedFilters.grade[key];
+    controlLabel.append(select);
+    return controlLabel;
+  }));
+  const gradeSummary = [];
+  if (selectedFilters.grade.min) gradeSummary.push(`≥ ${selectedFilters.grade.min}`);
+  if (selectedFilters.grade.max) gradeSummary.push(`≤ ${selectedFilters.grade.max}`);
+  gradeDropdown.querySelector("summary").textContent =
+    `Grade${gradeSummary.length ? ` (${gradeSummary.join(", ")})` : ""}`;
 
   // Create a visible, accessible error message without editing the HTML.
   let searchError = $("#search-error");
@@ -361,11 +446,13 @@ function renderTable() {
     searchInput.closest(".filters").insertAdjacentElement("afterend", searchError);
   }
 
+  /* Parse the search language and return a predicate that tests one send. */
   function compileSearch(text) {
     if (!text) return () => true;
 
-    // Each OR group contains terms combined with AND.
+    // Split the query into OR groups; terms within each group must all match.
     const groups = [[]];
+    /* Capture exclusion, optional field, and quoted or unquoted search terms. */
     const tokenPattern = /(-?)(?:([a-z]+):)?(?:"([^"\r\n]+)"|([^\s"]+))/giy;
     let position = 0;
     let needsTerm = true;
@@ -395,6 +482,7 @@ function renderTable() {
         ? value.toUpperCase()
         : "";
 
+      /* AND joins terms in the current group; OR begins another alternative group. */
       if (operator === "AND" || operator === "OR") {
         if (needsTerm) {
           throw new Error('AND and OR must have a search term on both sides.');
@@ -410,31 +498,19 @@ function renderTable() {
       if (!quoted && /[()]/.test(value)) {
         throw new Error('Parentheses are not supported. AND takes precedence over OR.');
       }
-      if (field && !["crag", "route", "grade"].includes(field)) {
-        throw new Error('Supported fields are crag:, route:, and grade:.');
+      if (field && !["crag", "route"].includes(field)) {
+        throw new Error('Supported fields are crag: and route:.');
       }
       if (!quoted && value.includes(":")) {
-        throw new Error('Check the field syntax, for example crag:avon or grade:7a.');
+        throw new Error('Check the field syntax, for example crag:avon or route:chimney.');
       }
       if (!value.trim() || (!quoted && !field && value === "-")) {
         throw new Error('Enter a term after - or a field prefix.');
       }
-      let gradeComparison = "";
-      let gradeValue = value;
-      if (field === "grade") {
-        const comparison = !quoted ? /^(>=|>|<=|<)(.+)$/.exec(value) : null;
-        gradeComparison = comparison ? comparison[1] : "";
-        gradeValue = comparison ? comparison[2] : value;
-
-        if (!grades.includes(gradeValue)) {
-          throw new Error('Use a recognised grade, for example grade:7a, grade:>=7a, or grade:<7a.');
-        }
-      }
 
       groups[groups.length - 1].push({
         field,
-        value: gradeValue,
-        comparison: gradeComparison,
+        value,
         excluded
       });
       needsTerm = false;
@@ -444,33 +520,19 @@ function renderTable() {
       throw new Error('Finish the search with a term, not AND or OR.');
     }
 
+    /* Test each search group against a send; any fully matching group is sufficient. */
     return send => {
+      /* Text search matches route and crag; grades are handled by the grade filter. */
       const fields = {
         crag: String(send.gym_crag || "").toLowerCase(),
-        route: String(send.route || "").toLowerCase(),
-        grade: String(send.grade || "").toLowerCase()
+        route: String(send.route || "").toLowerCase()
       };
 
       return groups.some(group => group.every(term => {
         // Phrase matching stays within a field, rather than crossing columns.
-        const matched = term.field === "grade"
-          ? (() => {
-              const sendGradeIndex = grades.indexOf(fields.grade);
-              const targetGradeIndex = grades.indexOf(term.value);
-
-              if (!term.comparison) return fields.grade === term.value;
-              if (sendGradeIndex < 0) return false;
-
-              return {
-                ">": sendGradeIndex > targetGradeIndex,
-                ">=": sendGradeIndex >= targetGradeIndex,
-                "<": sendGradeIndex < targetGradeIndex,
-                "<=": sendGradeIndex <= targetGradeIndex
-              }[term.comparison];
-            })()
-          : term.field
-            ? fields[term.field].includes(term.value)
-            : Object.values(fields).some(value => value.includes(term.value));
+        const matched = term.field
+          ? fields[term.field].includes(term.value)
+          : Object.values(fields).some(value => value.includes(term.value));
 
         return term.excluded ? !matched : matched;
       }));
@@ -485,28 +547,61 @@ function renderTable() {
   try {
     matchesSearch = compileSearch(query);
   } catch (error) {
+    /* Surface invalid syntax and return no matches until the query is corrected. */
     searchError.textContent = error.message;
     searchError.hidden = false;
     searchInput.setAttribute("aria-invalid", "true");
     matchesSearch = () => false;
   }
 
+  /* Selections within a category are alternatives; separate categories narrow results together. */
   const shown = [...sends]
-    .filter(send => !type || send.ascent_type === type)
-    .filter(send => !style || send.style === style)
-    .filter(send => !environment || send.environment === environment)
-    .filter(send => !year || String(send.sent_on || "").startsWith(`${year}-`))
+    .filter(send => !selectedFilters.type.size || selectedFilters.type.has(send.ascent_type))
+    .filter(send => !selectedFilters.style.size || selectedFilters.style.has(send.style))
+    .filter(send => !selectedFilters.environment.size || selectedFilters.environment.has(send.environment))
+    /* Compare known grades against inclusive minimum and maximum bounds. */
+    .filter(send => {
+      const sendGradeIndex = grades.indexOf(send.grade);
+      const minGradeIndex = grades.indexOf(selectedFilters.grade.min);
+      const maxGradeIndex = grades.indexOf(selectedFilters.grade.max);
+      const hasGradeBound = minGradeIndex >= 0 || maxGradeIndex >= 0;
+
+      return !hasGradeBound || (
+        sendGradeIndex >= 0 &&
+        (minGradeIndex < 0 || sendGradeIndex >= minGradeIndex) &&
+        (maxGradeIndex < 0 || sendGradeIndex <= maxGradeIndex)
+      );
+    })
+    .filter(send => !selectedFilters.year.size || selectedFilters.year.has(String(send.sent_on || "").slice(0, 4)))
     .filter(matchesSearch)
     .sort((a, b) => b.sent_on.localeCompare(a.sent_on));
+  /* Build a readable summary for the filtered chart and its accessible description. */
   const activeFilters = [];
   if (query) activeFilters.push(`Search: ${query}`);
-  if (type) activeFilters.push(`Ascent type: ${type}`);
-  if (style) activeFilters.push(`Style: ${style === "LD" ? "Lead" : "Top rope"}`);
-  if (environment) {
-    activeFilters.push(`Environment: ${environment === "indoor" ? "Indoor" : "Outdoor"}`);
+  if (selectedFilters.type.size) {
+    activeFilters.push(`Ascent type: ${[...selectedFilters.type].join(", ")}`);
   }
-  if (year) activeFilters.push(`Year: ${year}`);
+  if (selectedFilters.style.size) {
+    activeFilters.push(`Style: ${[...selectedFilters.style]
+      .map(style => style === "LD" ? "Lead" : "Top rope").join(", ")}`);
+  }
+  if (selectedFilters.environment.size) {
+    activeFilters.push(`Environment: ${[...selectedFilters.environment]
+      .map(environment => environment === "indoor" ? "Indoor" : "Outdoor").join(", ")}`);
+  }
+  if (selectedFilters.grade.min || selectedFilters.grade.max) {
+    const gradeRange = selectedFilters.grade.min && selectedFilters.grade.max
+      ? `${selectedFilters.grade.min}–${selectedFilters.grade.max}`
+      : selectedFilters.grade.min
+        ? `≥ ${selectedFilters.grade.min}`
+        : `≤ ${selectedFilters.grade.max}`;
+    activeFilters.push(`Grade: ${gradeRange}`);
+  }
+  if (selectedFilters.year.size) {
+    activeFilters.push(`Year: ${[...selectedFilters.year].sort((a, b) => b.localeCompare(a)).join(", ")}`);
+  }
 
+  /* Clamp the current page after filtering, then select only its rows for display. */
   const totalPages = Math.max(1, Math.ceil(shown.length / TABLE_PAGE_SIZE));
   tablePage = Math.max(1, Math.min(tablePage, totalPages));
 
@@ -523,6 +618,7 @@ function renderTable() {
   nextButton.disabled = tablePage === totalPages;
   pageStatus.textContent = `Page ${tablePage} of ${totalPages}`;
 
+  /* Render escaped send details, and use a page-appropriate message when no rows match. */
   $("#send-rows").innerHTML = shown.length
     ? paginatedSends.map(send => `
       <tr>
@@ -548,6 +644,7 @@ function renderTable() {
 
   renderFilteredPyramid(shown, activeFilters, searchError.hidden);
 
+  /* Attach edit actions after recreating the table rows; public pages have no edit controls. */
   if (!readOnly) {
     document.querySelectorAll(".edit").forEach(button => {
       button.onclick = () => {
@@ -558,6 +655,7 @@ function renderTable() {
   }
 }
 
+  /* Update the filtered chart and its explanation for the current search/filter result. */
   function renderFilteredPyramid(filteredSends, activeFilters, searchIsValid) {
     const card = $("#filtered-pyramid-card");
     const description = $("#filtered-pyramid-description");
@@ -573,12 +671,14 @@ function renderTable() {
       : "Active filters: None";
 
     if (!searchIsValid) {
+      /* Keep the chart hidden while the search expression is invalid. */
       description.textContent = "Correct the search syntax to see matching sends.";
       canvas.hidden = true;
       return;
     }
 
     if (!filteredSends.length) {
+      /* Distinguish an empty filtered result from an empty, unfiltered log. */
       description.textContent = activeFilters.length
         ? "No sends match the current filters."
         : "No filters are active, and there are no sends to display.";
@@ -591,11 +691,13 @@ function renderTable() {
       .filter(index => index >= 0);
 
     if (!matchedGradeIndices.length) {
+      /* The pyramid requires grades that exist in the shared grade scale. */
       description.textContent = "The matching sends have no recognised grades.";
       canvas.hidden = true;
       return;
     }
 
+    /* Show the matching grade range plus one adjacent grade on each side. */
     const lowestGradeIndex = Math.min(...matchedGradeIndices);
     const highestGradeIndex = Math.max(...matchedGradeIndices);
     const firstGradeIndex = Math.max(0, lowestGradeIndex - 1);
@@ -637,7 +739,7 @@ function renderTable() {
       chronological.map(send => send.sent_on)
     )].filter(date => date >= PROGRESS_START_DATE);
 
-    /* Calculate overall and flash/onsight scores for each chart date. */
+    /* Recalculate rolling overall and flash/onsight score windows for each send date. */
     const progressionByDate = progressDates.map(referenceDate => {
       const reference = new Date(referenceDate + "T00:00:00");
 
@@ -673,6 +775,7 @@ function renderTable() {
       };
     });
 
+    /* Reduce date-label density on narrow screens. */
     const maxProgressTicks = window.matchMedia("(max-width: 760px)").matches
       ? 14
       : 20;
@@ -860,7 +963,9 @@ function renderTable() {
     $("#send-dialog").showModal();
   }
 
+  /* Open the goal dialog with the current target prefilled. */
   function openGoalDialog() {
+    /* Prepare the current-year goal form and display its dialog. */
     $("#goal-dialog-title").textContent = `Set ${currentYear} goal`;
     $("#goal-target").value = yearlyGoal;
     $("#goal-form-message").textContent = "";
@@ -870,6 +975,7 @@ function renderTable() {
 
   /* Parse the application's simple comma-separated import format. */
   function parseCsv(text) {
+    /* Map each non-empty line to its header columns, then keep and normalize complete rows. */
     const lines = text.trim().split(/\r?\n/);
     const headers = lines.shift().split(",").map(value => value.trim());
 
@@ -930,6 +1036,7 @@ function renderTable() {
 
   /* Reveal the application interface and fetch sends after access has been established. */
   async function showApp(session = null) {
+    /* Swap from setup/login UI to the dashboard, setting public or account-specific status. */
     $("#auth").classList.add("hidden");
     $("#app").classList.remove("hidden");
 
@@ -955,6 +1062,7 @@ function renderTable() {
     }
 
     if (!configured) {
+      /* Keep the dashboard hidden until its Supabase connection settings are supplied. */
       $("#setup").classList.remove("hidden");
       return;
     }
@@ -981,6 +1089,7 @@ function renderTable() {
       $("#login-form").onsubmit = async event => {
         event.preventDefault();
 
+        /* Attempt password authentication and load the dashboard after a successful sign-in. */
         const { error } = await supabase.auth.signInWithPassword({
           email: $("#email").value,
           password: $("#password").value
@@ -1011,6 +1120,7 @@ function renderTable() {
       $("#goal-form").onsubmit = async event => {
         event.preventDefault();
 
+        /* Validate and save the goal, restoring the button if the database rejects it. */
         const target = Number($("#goal-target").value);
         if (!Number.isInteger(target) || target < 1) {
           $("#goal-form-message").textContent = "Enter a whole number greater than zero.";
@@ -1034,6 +1144,7 @@ function renderTable() {
         render();
       };
       $("#csv-import").onchange = async event => {
+        /* Import the selected file once, then clear the input so the same file can be reselected. */
         const file = event.target.files[0];
         if (file) await importCsv(file);
         event.target.value = "";
@@ -1042,6 +1153,7 @@ function renderTable() {
       $("#close-dialog").onclick = () => $("#send-dialog").close();
       $("#cancel-dialog").onclick = () => $("#send-dialog").close();
       $("#delete-send").onclick = async () => {
+        /* Confirm destructive deletion and refresh the log after a successful delete. */
         const id = $("#send-id").value;
         const send = sends.find(item => String(item.id) === id);
 
@@ -1065,32 +1177,29 @@ function renderTable() {
       };
     }
 
-    /* Reset pagination whenever a input in the search box, then redraw only the table. */
+    /* Reset pagination when the search changes, then redraw only the table. */
     $("#search").addEventListener("input", () => {
       tablePage = 1;
       renderTable();
     });
 
-    /* Return to the first table page whenever the type filter changes. */
-    $("#type-filter").addEventListener("change", () => {
-      tablePage = 1;
-      renderTable();
-    });
+    $(".filters").addEventListener("change", event => {
+      /* Update a grade bound or toggle a checkbox, then redraw from page one. */
+      const gradeBound = event.target.closest("select[data-grade-bound]");
+      if (gradeBound) {
+        selectedFilters.grade[gradeBound.dataset.gradeBound] = gradeBound.value;
+      } else {
+        const checkbox = event.target.closest("input[data-filter-category]");
+        if (!checkbox) return;
 
-    /* Return to the first table page whenever the style filter changes. */
-    $("#style-filter").addEventListener("change", () => {
-      tablePage = 1;
-      renderTable();
-    });
+        const selectedValues = selectedFilters[checkbox.dataset.filterCategory];
+        if (checkbox.checked) {
+          selectedValues.add(checkbox.value);
+        } else {
+          selectedValues.delete(checkbox.value);
+        }
+      }
 
-    /* Return to the first table page whenever the environment filter changes. */
-    $("#environment-filter").addEventListener("change", () => {
-      tablePage = 1;
-      renderTable();
-    });
-
-    /* Return to the first table page whenever the year filter changes. */
-    $("#year-filter").addEventListener("change", () => {
       tablePage = 1;
       renderTable();
     });
@@ -1124,6 +1233,7 @@ function renderTable() {
           environment: $("#environment").value
         };
 
+        /* An existing hidden ID selects update mode; an empty ID creates a new send. */
         const result = id
           ? await supabase.from("sends").update(item).eq("id", id)
           : await supabase.from("sends").insert(item);

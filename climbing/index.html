@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <!-- Page metadata, styles, and chart/database libraries used by the dashboard. -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Climbing progression | Lennert J. Groot</title>
@@ -9,6 +10,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body>
+  <!-- Site identity and navigation links. -->
   <header>
     <a class="site-name" href="https://ljgroot.github.io/">Lennert J. Groot</a>
     <nav>
@@ -22,12 +24,14 @@
   </header>
 
   <main>
+    <!-- Setup notice shown when Supabase connection settings are missing. -->
     <section id="setup" class="notice hidden">
       <strong>Setup needed.</strong>
       Add your Supabase URL and publishable key in
       <code>assets/config.js</code>, then deploy this folder.
     </section>
 
+    <!-- Sign-in form used by the private dashboard. -->
     <section id="auth" class="auth card hidden">
       <h1>Climbing progression</h1>
       <p>Sign in to view and update your private climbing log.</p>
@@ -48,7 +52,9 @@
       </form>
     </section>
 
+    <!-- Dashboard content revealed after the page's access check succeeds. -->
     <section id="app" class="hidden">
+      <!-- Dashboard title, account greeting, and sign-out control. -->
       <div class="title-row">
         <div>
           <h1>Climbing progression</h1>
@@ -57,6 +63,7 @@
         <button id="sign-out" class="secondary">Sign out</button>
       </div>
 
+      <!-- Summary metrics derived from the logged sends and yearly goal. -->
       <div class="kpis">
         <article>
           <span>Valid sends</span>
@@ -92,6 +99,7 @@
         
       </div>
 
+      <!-- Progression and valid-send charts. -->
       <div class="grid">
         <section class="card chart-card progression-card">
           <h2>Progression</h2>
@@ -104,40 +112,45 @@
         </section>
       </div>
 
+      <!-- Grade pyramid showing every logged send at 7a or harder. -->
       <section class="card chart-card pyramid-card">
         <h2>Grade pyramid</h2>
         <p>All logged sends 7a and harder, split by ascent type and style.</p>
         <canvas id="pyramid-chart"></canvas>
       </section>
 
+      <!-- Send log section, with import and editing controls available in admin. -->
       <section class="card">
         <div class="section-heading">
           <h2>Send log</h2>
         </div>
 
+        <!-- app.js populates each filter dropdown with its available options. -->
         <div class="filters">
-          <input id="search" placeholder='Search terms, "phrase", OR, -exclude, grade:>=7a'>
-          <select id="type-filter" aria-label="Filter by ascent type">
-            <option value="">All ascent types</option>
-            <option value="RP">RP</option>
-            <option value="FL">FL</option>
-            <option value="OS">OS</option>
-          </select>
-          <select id="style-filter" aria-label="Filter by climbing style">
-            <option value="">All climbing styles</option>
-            <option value="TR">Top Rope</option>
-            <option value="LD">Lead</option>
-          </select>
-          <select id="environment-filter" aria-label="Filter by climbing environment">
-            <option value="">Indoor and outdoor</option>
-            <option value="indoor">Indoor</option>
-            <option value="outdoor">Outdoor</option>
-          </select>
-          <select id="year-filter" aria-label="Filter by year">
-            <option value="">All years</option>
-          </select>
+          <input id="search" placeholder='Search crag/route, "phrase", OR, -exclude'>
+          <details data-filter="type">
+            <summary>Ascent type</summary>
+            <div class="filter-options"></div>
+          </details>
+          <details data-filter="style">
+            <summary>Climbing style</summary>
+            <div class="filter-options"></div>
+          </details>
+          <details data-filter="environment">
+            <summary>Environment</summary>
+            <div class="filter-options"></div>
+          </details>
+          <details data-filter="grade">
+            <summary>Grade</summary>
+            <div class="filter-options"></div>
+          </details>
+          <details data-filter="year">
+            <summary>Year</summary>
+            <div class="filter-options"></div>
+          </details>
         </div>
 
+        <!-- Matching rows and pagination controls are updated by app.js. -->
         <div class="table-wrap">
           <table>
             <thead>
@@ -165,6 +178,7 @@
         
       </section>
 
+      <!-- Grade pyramid recalculated from the current search and filter results. -->
       <section id="filtered-pyramid-card" class="card chart-card filtered-pyramid-card" hidden>
         <h2>Filtered grade pyramid</h2>
         <p id="filtered-pyramid-description"></p>
@@ -176,12 +190,15 @@
     </section>
   </main>
 
+  <!-- Site footer. -->
   <footer>© 2026 L.J. Groot</footer>
 
+<!-- Set public read-only mode before loading the shared dashboard script. -->
 <script>
   window.CLIMBING_READ_ONLY = true;
 </script>
 
+<!-- Load local Supabase settings, then initialise the dashboard application. -->
 <script src="assets/config.js"></script>
 <script src="assets/app.js"></script>
   

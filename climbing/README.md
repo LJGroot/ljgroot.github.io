@@ -7,13 +7,13 @@ This folder contains code (HTML/CSS, JavaScript, and SQL) for a progression dash
 - Sign-in screen using Supabase Auth.
 - Private cloud database.
 - Add and edit sends.
-- Record whether each send was indoors or outdoors and filter the send log by environment.
+- Record whether each send was indoors or outdoors.
 - Delete sends from the admin edit form after confirmation.
 - CSV import.
-- Send-log search supports exact grades (`grade:7a`), ordinal comparisons
-  (`grade:>7a`, `grade:>=7a`, `grade:<7a`, `grade:<=7a`), and combining them
-  with the existing search operators. `>` and `<` exclude the threshold grade;
-  `>=` and `<=` include it.
+- Send-log filters support multiple selections for ascent type, style, environment,
+  and year, plus an inclusive minimum/maximum grade range.
+- Send-log search supports route and crag terms, quoted phrases, `AND`, `OR`, and
+  exclusions with `-`; grade filtering is handled by the grade-range dropdown.
 - Dashboard with
   - highlight tiles:
     - number of valid sends, current level, hardest send, yearly goal
