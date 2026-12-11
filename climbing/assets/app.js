@@ -148,6 +148,20 @@
     return bestGrade;
   }
 
+  /* Return an axis ceiling one grade above the highest send within the visible range. */
+  function highestGradeWithHeadroomIndex(gradeSends, firstGradeIndex, fallbackGrade) {
+    const highestGradeIndex = gradeSends.reduce((highestIndex, send) => {
+      const sendGradeIndex = grades.indexOf(send.grade);
+      return sendGradeIndex >= firstGradeIndex
+        ? Math.max(highestIndex, sendGradeIndex)
+        : highestIndex;
+    }, -1);
+
+    return highestGradeIndex < firstGradeIndex
+      ? grades.indexOf(fallbackGrade)
+      : Math.min(highestGradeIndex + 1, grades.length - 1);
+  }
+
   /* Escape text before interpolating it into an HTML string. */
   function escapeHtml(value) {
     const div = document.createElement("div");
@@ -868,16 +882,21 @@ function renderTable() {
       }
     }));
 
-    /* Include 7a and above, displayed highest grade first. */
+    /* Show 7a through one grade above the highest logged grade, in descending order. */
+    const firstPyramidGradeIndex = grades.indexOf("7a");
+    const upperPyramidGradeIndex = highestGradeWithHeadroomIndex(
+      sends,
+      firstPyramidGradeIndex,
+      "8a"
+    );
     const pyramidGrades = grades
-      .filter(grade => grades.indexOf(grade) >= grades.indexOf("7a"))
+      .slice(firstPyramidGradeIndex, upperPyramidGradeIndex + 1)
       .reverse();
 
     charts.push(createPyramidChart(
       $("#pyramid-chart"),
       sends,
-      pyramidGrades,
-      { min: "8a", max: "7a" }
+      pyramidGrades
     ));
 
     /* Initialise grade -> ascent type -> style counters to zero. */
@@ -917,6 +936,14 @@ function renderTable() {
       }))
     );
 
+    /* Keep the 6a lower limit and add one grade above the highest visible valid send. */
+    const firstValidGradeIndex = grades.indexOf("6a");
+    const upperValidGradeIndex = highestGradeWithHeadroomIndex(
+      validSends,
+      firstValidGradeIndex,
+      "8a"
+    );
+
     /* Build and save the stacked valid-sends-by-grade chart. */
     charts.push(new Chart($("#grade-chart"), {
       type: "bar",
@@ -928,10 +955,11 @@ function renderTable() {
         responsive: true,
         maintainAspectRatio: false,
         scales: {
-          x: { stacked: true,
-               min: "6a",
-               max: "8a"
-             },
+          x: {
+            stacked: true,
+            min: grades[firstValidGradeIndex],
+            max: grades[upperValidGradeIndex]
+          },
           y: {
             stacked: true,
             beginAtZero: true,

@@ -18,7 +18,8 @@ This folder contains code (HTML/CSS, JavaScript, and SQL) for a progression dash
   - highlight tiles:
     - number of valid sends, current level, hardest send, yearly goal
   - Progress chart comparing the overall top-ten score with a flash/onsight-only score
-  - Grade pyramid for logged sends 7a and harder
+  - Grade pyramid for logged sends 7a and harder, with one grade of headroom above the highest logged grade
+  - Valid-sends-by-grade chart with one grade of x-axis headroom above the highest valid send
   - Interactive table with logged sends
   - Grade pyramid below the send log, always visible, with active filters listed
     and a y-axis spanning one grade beyond matching sends at each end where available
