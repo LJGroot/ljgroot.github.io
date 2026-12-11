@@ -636,23 +636,25 @@ function renderTable() {
   $("#send-rows").innerHTML = shown.length
     ? paginatedSends.map(send => `
       <tr>
-        <td>${formatDate(send.sent_on)}</td>
-        <td>${escapeHtml(send.gym_crag)}</td>
-        <td>${send.environment === "indoor" ? "Indoor" : "Outdoor"}</td>
-        <td>${escapeHtml(send.route || "—")}</td>
-        <td>${send.grade}</td>
-        <td>${send.ascent_type}</td>
-        <td>${escapeHtml(send.style || "—")}</td>
-        <td>${sendScore(send).toFixed(0)}</td>
-        <td>
+        <td class="send-date">${formatDate(send.sent_on)}</td>
+        <td class="send-gym" data-label="Gym / crag">${escapeHtml(send.gym_crag)}</td>
+        <td class="send-environment" data-label="Environment">
+          ${send.environment === "indoor" ? "Indoor" : "Outdoor"}
+        </td>
+        <td class="send-route" data-label="Route">${escapeHtml(send.route || "—")}</td>
+        <td class="send-grade" data-label="Grade">${send.grade}</td>
+        <td class="send-type" data-label="Type">${send.ascent_type}</td>
+        <td class="send-style" data-label="Style">${escapeHtml(send.style || "—")}</td>
+        <td class="send-score" data-label="Score">${sendScore(send).toFixed(0)}</td>
+        <td class="send-valid" data-label="Valid">
           <span class="badge ${isValid(send) ? "valid" : "expired"}">
             ${isValid(send) ? "Yes" : "No"}
           </span>
         </td>
-        ${readOnly ? "" : `<td><button class="secondary edit" data-id="${send.id}">Edit</button></td>`}
+        ${readOnly ? "" : `<td class="send-actions"><button class="secondary edit" data-id="${send.id}">Edit</button></td>`}
       </tr>
     `).join("")
-    : `<tr><td colspan="${readOnly ? 9 : 10}">${searchError.hidden
+    : `<tr class="empty-state"><td colspan="${readOnly ? 9 : 10}">${searchError.hidden
         ? "No sends match the filters."
         : "Correct the search syntax to see matching sends."}</td></tr>`;
 

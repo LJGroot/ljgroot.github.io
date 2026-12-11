@@ -402,3 +402,124 @@ footer {
   cursor: not-allowed;
   opacity: 0.45;
 }
+
+@media (max-width: 760px) {
+  .table-wrap {
+    overflow: visible;
+  }
+
+  .table-wrap table,
+  .table-wrap tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .table-wrap thead {
+    display: none;
+  }
+
+  .table-wrap tbody {
+    display: grid;
+    gap: 8px;
+  }
+
+  .table-wrap tr:not(.empty-state) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "date actions"
+      "grade type"
+      "route route"
+      "gym gym"
+      "environment style"
+      "score valid";
+    gap: 6px 10px;
+    padding: 10px 12px;
+    line-height: 1.35;
+    background: #fff;
+    border: 1px solid #dce1dc;
+    border-radius: 8px;
+  }
+
+  .table-wrap td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+    border: 0;
+  }
+
+  .send-date {
+    grid-area: date;
+    align-self: center;
+    color: #52616a;
+    font-size: .9rem;
+  }
+
+  .send-actions {
+    grid-area: actions;
+    justify-self: end;
+  }
+
+  .send-actions button {
+    padding: 6px 12px;
+  }
+
+  .send-grade {
+    grid-area: grade;
+    align-self: center;
+    color: #174d49;
+    font-size: 1.15rem;
+    font-weight: 750;
+  }
+
+  .send-type {
+    grid-area: type;
+    align-self: center;
+    text-align: right;
+    font-weight: 650;
+  }
+
+  .send-route {
+    grid-area: route;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .send-gym {
+    grid-area: gym;
+    margin-top: -4px;
+    color: #52616a;
+  }
+
+  .send-environment { grid-area: environment; }
+  .send-style { grid-area: style; }
+  .send-score { grid-area: score; }
+  .send-valid { grid-area: valid; }
+
+  .send-type::before,
+  .send-environment::before,
+  .send-style::before,
+  .send-score::before,
+  .send-valid::before {
+    display: inline;
+    content: attr(data-label);
+    margin-right: 4px;
+    color: #647078;
+    font-size: .65rem;
+    font-weight: 650;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  .send-environment::before { content: "Env"; }
+
+  .table-wrap tr.empty-state {
+    display: block;
+  }
+
+  .table-wrap tr.empty-state td {
+    padding: 10px 0;
+  }
+}
