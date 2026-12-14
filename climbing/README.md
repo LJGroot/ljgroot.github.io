@@ -47,9 +47,11 @@ This folder contains code (HTML/CSS, JavaScript, and SQL) for a progression dash
       - 6a+ → 500 + 7 × (100 ÷ 6) = 616.67
       - 7b  → 500 + 14 × (100 ÷ 6) = 733.33
   - RP = base grade value
-  - FL = base grade value plus 10
-  - OS = base grade value plus 15
+  - FL = base grade value plus 5
+  - OS = base grade value plus 10
   - Lead style (LD) adds 5 points; top-rope style (TR) adds no style bonus
+  - Combined ascent-type and style bonuses max out at 15, less than one
+    French-grade step (about 16.67 points)
   - Valid sends are those from the previous 180 days.
   - Current climbing level is based on the top 10 valid sends; unused slots
     are filled with the 5a baseline score (500), not zero.

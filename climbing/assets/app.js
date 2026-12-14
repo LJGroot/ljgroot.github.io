@@ -85,7 +85,7 @@
   /* Return a grade score plus ascent-type and lead-style bonuses. */
   const sendScore = send =>
     baseScores[send.grade] +
-    ({ RP: 0, FL: 10, OS: 15 }[send.ascent_type] || 0) +
+    ({ RP: 0, FL: 5, OS: 10 }[send.ascent_type] || 0) +
     (send.style === "LD" ? 5 : 0);
 
   /* Average a fixed-size score window, treating missing sends as the 5a baseline. */
