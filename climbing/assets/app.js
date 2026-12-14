@@ -401,7 +401,7 @@ function renderTable() {
     }[category]}${count ? ` (${count})` : ""}`;
   });
 
-  /* Render the grade bounds as two dropdowns using the shared ordered grade scale. */
+  /* Render the grade bounds as two sliders using the shared ordered grade scale. */
   const gradeDropdown = $('[data-filter="grade"]');
   const gradeOptionList = gradeDropdown.querySelector(".filter-options");
   gradeOptionList.replaceChildren(...[
@@ -409,24 +409,38 @@ function renderTable() {
     { key: "max", label: "Maximum grade" }
   ].map(({ key, label }) => {
     const controlLabel = document.createElement("label");
-    const select = document.createElement("select");
+    const sliderLabel = document.createElement("span");
+    const slider = document.createElement("input");
+    const valueOutput = document.createElement("output");
+    const scale = document.createElement("span");
     controlLabel.classList.add("grade-range-control");
-    controlLabel.append(document.createTextNode(label));
-    select.dataset.gradeBound = key;
-    select.setAttribute("aria-label", label);
-    select.append(new Option("Any grade", ""));
+    sliderLabel.textContent = label;
+    slider.type = "range";
+    slider.dataset.gradeBound = key;
+    slider.setAttribute("aria-label", label);
+    slider.min = "0";
+    slider.max = String(grades.length - 1);
     const otherBound = key === "min" ? "max" : "min";
     const otherBoundIndex = grades.indexOf(selectedFilters.grade[otherBound]);
-    /* Keep the minimum at or below the maximum by disabling incompatible choices. */
-    grades.forEach((grade, index) => {
-      const option = new Option(grade, grade);
-      option.disabled = key === "min"
-        ? otherBoundIndex >= 0 && index > otherBoundIndex
-        : otherBoundIndex >= 0 && index < otherBoundIndex;
-      select.append(option);
-    });
-    select.value = selectedFilters.grade[key];
-    controlLabel.append(select);
+    if (otherBoundIndex >= 0) {
+      if (key === "min") slider.max = String(otherBoundIndex);
+      else slider.min = String(otherBoundIndex);
+    }
+
+    const selectedIndex = grades.indexOf(selectedFilters.grade[key]);
+    const defaultIndex = key === "min" ? 0 : grades.length - 1;
+    slider.value = String(selectedIndex >= 0 ? selectedIndex : defaultIndex);
+    const isUnbounded = selectedIndex < 0;
+    valueOutput.classList.add("grade-range-value");
+    valueOutput.textContent = isUnbounded ? "Any grade" : grades[selectedIndex];
+    slider.setAttribute("aria-valuetext", valueOutput.textContent);
+    scale.classList.add("grade-range-scale");
+    scale.append(
+      document.createTextNode(grades[0]),
+      document.createTextNode(" – "),
+      document.createTextNode(grades[grades.length - 1])
+    );
+    controlLabel.append(sliderLabel, valueOutput, slider, scale);
     return controlLabel;
   }));
   const gradeSummary = [];
@@ -1192,9 +1206,13 @@ function renderTable() {
 
     $(".filters").addEventListener("change", event => {
       /* Update a grade bound or toggle a checkbox, then redraw from page one. */
-      const gradeBound = event.target.closest("select[data-grade-bound]");
+      const gradeBound = event.target.closest("input[data-grade-bound]");
       if (gradeBound) {
-        selectedFilters.grade[gradeBound.dataset.gradeBound] = gradeBound.value;
+        const bound = gradeBound.dataset.gradeBound;
+        const index = Number(gradeBound.value);
+        const defaultIndex = bound === "min" ? 0 : grades.length - 1;
+        selectedFilters.grade[bound] =
+          index === defaultIndex ? "" : grades[index];
       } else {
         const checkbox = event.target.closest("input[data-filter-category]");
         if (!checkbox) return;
@@ -1209,6 +1227,19 @@ function renderTable() {
 
       tablePage = 1;
       renderTable();
+    });
+
+    $(".filters").addEventListener("input", event => {
+      const gradeBound = event.target.closest("input[data-grade-bound]");
+      if (!gradeBound) return;
+
+      const bound = gradeBound.dataset.gradeBound;
+      const index = Number(gradeBound.value);
+      const defaultIndex = bound === "min" ? 0 : grades.length - 1;
+      const value = index === defaultIndex ? "Any grade" : grades[index];
+      const valueOutput = gradeBound.parentElement.querySelector(".grade-range-value");
+      valueOutput.textContent = value;
+      gradeBound.setAttribute("aria-valuetext", value);
     });
 
     /* Attach pagination listeners once during app initialisation. */

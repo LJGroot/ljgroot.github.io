@@ -213,6 +213,10 @@ button.danger:hover { background: #7e1d1a; }
   color: #33414a;
 }
 
+.filters details[data-filter="grade"] {
+  min-width: 240px;
+}
+
 .filters summary {
   padding: 9px 10px;
   background: #fff;
@@ -249,12 +253,26 @@ button.danger:hover { background: #7e1d1a; }
 
 .filter-options .grade-range-control {
   display: grid;
-  gap: 4px;
+  gap: 2px;
+  min-width: 220px;
   white-space: normal;
 }
 
-.filter-options .grade-range-control select {
-  min-width: 150px;
+.filter-options .grade-range-control input[type="range"] {
+  width: 100%;
+  padding: 0;
+  border: 0;
+}
+
+.grade-range-value {
+  font-weight: 650;
+}
+
+.grade-range-scale {
+  display: flex;
+  justify-content: space-between;
+  color: #52616a;
+  font-size: .75rem;
 }
 
 .filter-options input[type="checkbox"] {
