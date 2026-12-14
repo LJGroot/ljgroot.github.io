@@ -687,9 +687,10 @@ function renderTable() {
     filteredPyramidChart?.destroy();
     filteredPyramidChart = null;
     card.hidden = false;
+    filterSummary.hidden = activeFilters.length === 0;
     filterSummary.textContent = activeFilters.length
       ? `Active filters: ${activeFilters.join(" · ")}`
-      : "Active filters: None";
+      : "";
 
     if (!searchIsValid) {
       /* Keep the chart hidden while the search expression is invalid. */
@@ -702,7 +703,7 @@ function renderTable() {
       /* Distinguish an empty filtered result from an empty, unfiltered log. */
       description.textContent = activeFilters.length
         ? "No sends match the current filters."
-        : "No filters are active, and there are no sends to display.";
+        : "No sends to display.";
       canvas.hidden = true;
       return;
     }
@@ -729,7 +730,7 @@ function renderTable() {
 
     const filterDescription = activeFilters.length
       ? `${filteredSends.length} matching sends`
-      : `No filters are active · showing all ${filteredSends.length} logged sends`;
+      : `Showing all ${filteredSends.length} logged sends`;
     description.textContent = `${filterDescription}.`;
     canvas.hidden = false;
     chartContainer.style.height = `${pyramidGrades.length * 30 + 110}px`;
