@@ -168,6 +168,15 @@ button.danger:hover { background: #7e1d1a; }
   margin-right: 0;
 }
 
+.project-actions .abandon-project {
+  color: #24323a;
+  background: #e7ece9;
+}
+
+.project-actions .abandon-project:hover {
+  background: #d7dfdb;
+}
+
 .dashboard-title {
   display: flex;
   align-items: center;

@@ -124,7 +124,11 @@ on public.projects for update to authenticated
 using ((select auth.uid()) = user_id)
 with check ((select auth.uid()) = user_id);
 
-grant select, insert, update on table public.projects to authenticated;
+create policy "Users can delete their own projects"
+on public.projects for delete to authenticated
+using ((select auth.uid()) = user_id);
+
+grant select, insert, update, delete on table public.projects to authenticated;
 
 -- Public dashboard view: expose send details without exposing user_id.
 -- The view owner bypasses sends-table RLS so anonymous visitors can read rows.

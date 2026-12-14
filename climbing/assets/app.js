@@ -719,8 +719,10 @@ function renderTable() {
           <td>${escapeHtml(project.style)}</td>
           ${readOnly ? "" : `
             <td class="project-actions">
+              <button type="button" class="secondary edit-project" data-id="${escapeHtml(project.id)}">Edit</button>
               <button type="button" class="secondary promote-project" data-id="${escapeHtml(project.id)}">Promote to send</button>
-              <button type="button" class="danger abandon-project" data-id="${escapeHtml(project.id)}">Abandon</button>
+              <button type="button" class="secondary abandon-project" data-id="${escapeHtml(project.id)}">Abandon</button>
+              <button type="button" class="danger delete-project" data-id="${escapeHtml(project.id)}">Delete</button>
             </td>
           `}
         </tr>
@@ -728,6 +730,13 @@ function renderTable() {
       : `<tr><td colspan="${columns}">No active projects.</td></tr>`;
 
     if (readOnly) return;
+
+    rows.querySelectorAll(".edit-project").forEach(button => {
+      button.onclick = () => {
+        const project = projects.find(item => String(item.id) === button.dataset.id);
+        if (project) openProjectDialog(project);
+      };
+    });
 
     rows.querySelectorAll(".promote-project").forEach(button => {
       button.onclick = () => {
@@ -751,6 +760,42 @@ function renderTable() {
         const { data, error } = await supabase
           .from("projects")
           .update({ status: "abandoned" })
+          .eq("id", project.id)
+          .eq("status", "active")
+          .select("id")
+          .maybeSingle();
+
+        if (error) {
+          alert(error.message);
+          button.disabled = false;
+          return;
+        }
+
+        if (!data) {
+          alert("This project is no longer active. The project log will be refreshed.");
+        }
+
+        await loadProjects();
+      };
+    });
+
+    rows.querySelectorAll(".delete-project").forEach(button => {
+      button.onclick = async () => {
+        const project = projects.find(item => String(item.id) === button.dataset.id);
+        if (!project) return;
+
+        const description =
+          `${project.route || "Unnamed route"} (${project.grade}) at ${project.gym_crag}`;
+        if (!window.confirm(
+          `Permanently delete ${description}? This cannot be undone. Choose Abandon to keep the project record.`
+        )) {
+          return;
+        }
+
+        button.disabled = true;
+        const { data, error } = await supabase
+          .from("projects")
+          .delete()
           .eq("id", project.id)
           .eq("status", "active")
           .select("id")
@@ -1085,10 +1130,18 @@ function renderTable() {
     $("#send-dialog").showModal();
   }
 
-  function openProjectDialog() {
+  function openProjectDialog(project = null) {
     $("#project-form").reset();
-    $("#project-started-on").value = new Date().toISOString().slice(0, 10);
-    $("#project-grade").value = "7a";
+    $("#project-id").value = project?.id || "";
+    $("#project-dialog-title").textContent = project ? "Edit project" : "Add project";
+    $("#project-started-on").value =
+      project?.started_on || new Date().toISOString().slice(0, 10);
+    $("#project-gym-crag").value = project?.gym_crag || "";
+    $("#project-route").value = project?.route || "";
+    $("#project-grade").value = project?.grade || "7a";
+    $("#project-style").value = project?.style || "TR";
+    $("#project-environment").value = project?.environment || "";
+    $("#save-project").textContent = project ? "Save changes" : "Save project";
     $("#project-form-message").textContent = "";
     $("#save-project").disabled = false;
     $("#project-dialog").showModal();
@@ -1316,6 +1369,7 @@ function renderTable() {
         event.preventDefault();
         const saveButton = $("#save-project");
         saveButton.disabled = true;
+        const projectId = $("#project-id").value;
 
         const item = {
           started_on: $("#project-started-on").value,
@@ -1326,11 +1380,27 @@ function renderTable() {
           environment: $("#project-environment").value
         };
 
-        const { error } = await supabase.from("projects").insert(item);
+        const result = projectId
+          ? await supabase
+            .from("projects")
+            .update(item)
+            .eq("id", projectId)
+            .eq("status", "active")
+            .select("id")
+            .maybeSingle()
+          : await supabase.from("projects").insert(item);
 
-        if (error) {
-          $("#project-form-message").textContent = error.message;
+        if (result.error) {
+          $("#project-form-message").textContent = result.error.message;
           saveButton.disabled = false;
+          return;
+        }
+
+        if (projectId && !result.data) {
+          $("#project-form-message").textContent =
+            "This project is no longer active. The project log will be refreshed.";
+          saveButton.disabled = false;
+          await loadProjects();
           return;
         }
 

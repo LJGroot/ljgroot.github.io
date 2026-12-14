@@ -23,7 +23,7 @@ This folder contains code (HTML/CSS, JavaScript, and SQL) for a progression dash
   - Grade pyramid above the send log, with active filters listed
     and a y-axis spanning the grade range of matching sends
 - Project log below the send log, with active projects kept separate from sends.
-  Admin users can add projects, abandon them, or promote them to sends by
+  Admin users can add, edit, and delete projects, abandon them, or promote them to sends by
   entering the send date, ascent type, and climbing style. Abandoned and promoted projects are
   retained privately; only active projects appear on the public dashboard.
 - Score logic for sent routes:
