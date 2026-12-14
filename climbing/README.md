@@ -16,16 +16,24 @@ This folder contains code (HTML/CSS, JavaScript, and SQL) for a progression dash
   exclusions with `-`; grade filtering is handled by the grade-range dropdown.
 - Dashboard with
   - highlight tiles:
-    - number of valid sends, current level, hardest send, yearly goal
-  - Progress chart comparing the overall top-ten score with a flash/onsight-only score
+    - number of valid sends, current level, average projecting grade,
+      hardest send, yearly goal
+  - Progress chart comparing the overall top-ten score, flash/onsight-only score,
+    and average grade of active projects
   - Valid-sends-by-grade chart with an x-axis spanning the lowest to highest valid send grade, without extra grade padding
   - Interactive table with logged sends
-  - Grade pyramid above the send log, with active filters listed
-    and a y-axis spanning the grade range of matching sends
+  - Grade pyramid above the send log, with active projects shown as grey
+    crosshatched segments in the same bars as matching sends, active filters listed, and a y-axis
+    spanning the grade range of matching entries
 - Project log below the send log, with active projects kept separate from sends.
   Admin users can add, edit, and delete projects, abandon them, or promote them to sends by
   entering the send date, ascent type, and climbing style. Abandoned and promoted projects are
-  retained privately; only active projects appear on the public dashboard.
+  retained privately; only active projects appear on the public dashboard. The
+  average projecting grade tile uses the mean base score of active projects
+  without ascent-type bonuses. The chart backfills current active projects at
+  their recorded start dates using their current grades; later grade edits
+  update the history retroactively from that project's start date. Projects
+  already abandoned or promoted are excluded from the initial backfill.
 - Score logic for sent routes:
   - Based on French grading system
     - base number grade (1 - 9)
@@ -155,16 +163,19 @@ If the page was deployed in the root folder, the page will be available at:
 
 ## Privacy
 
-The website files themselves do not contain your climbing data. The data is stored in Supabase. Only your signed-in account can add, update, or delete sends and manage projects. The public dashboard intentionally makes send details and active project details (gym/crag, route, grade, style, environment, and project start date) visible to anyone; it does not expose the associated user ID. Abandoned and promoted projects are not shown publicly.
+The website files themselves do not contain your climbing data. The data is stored in Supabase. Only your signed-in account can add, update, or delete sends and manage projects. The public dashboard intentionally makes send details and active project details (gym/crag, route, grade, style, environment, and project start date) visible to anyone; it does not expose the associated user ID. The project progression chart also shows dated snapshots of the public active-project average and count. Abandoned and promoted projects are not shown publicly.
 
 ## Note on hard-send counts and grade pyramids
 
 The dashboard counts routes graded 7a or harder as hard sends. This threshold is used for the hard-send dashboard tiles and can be changed in `app.js`. Update the corresponding `article` elements in both `index.html` and `admin.html` if you change the threshold.
 
-The grade pyramid above the send log reflects the current send-log search and
-filters. With no filters active, it shows all logged sends. Its y-axis extends
-from the easiest recognised matching grade to the hardest, with no extra grade
-padding at either end.
+The grade pyramid above the send log reflects the current search and filters.
+Active projects appear as grey crosshatched segments in the same bars as sends,
+not as sends themselves. Filters apply to projects where the field is available;
+ascent-type filters apply only to sends. When a year filter is selected, the
+pyramid shows sends only and omits active projects.
+Its y-axis extends from the easiest recognised matching grade to the hardest,
+with no extra grade padding at either end.
 
 ## Note on updating existing set-ups
 
@@ -210,8 +221,14 @@ as outdoor. It also updates the public view used by the index dashboard.
 
 If your database already exists, run `supabase-projects-migration.sql` in the
 Supabase SQL Editor to create the projects table, public active-project view,
-and project-to-send promotion function. It can be rerun to update the
-promotion function.
+project-grade snapshot history, and project-to-send promotion function. The
+initial backfill uses only projects that are active when the migration first
+runs. Their current grades are assumed to have applied since their recorded
+start dates; abandoned and promoted projects are not inferred into that
+history. Later grade edits to active projects update snapshots retroactively
+from their start dates. The migration tracks whether this initial backfill has
+run, so rerunning the script to update its functions will not repeat or reset
+that backfill.
 
 If the SQL data table is already set up, run this once to enable deletes for signed-in users:
 

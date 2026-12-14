@@ -91,6 +91,12 @@
         </article>
 
         <article>
+          <span>Average projecting grade</span>
+          <strong id="project-average-grade">–</strong>
+          <small id="project-average-count">0 active projects</small>
+        </article>
+
+        <article>
           <span>Hardest recent send</span>
           <strong id="hardest-send">–</strong>
           <small id="hardest-detail"></small>
@@ -125,7 +131,7 @@
         </section>
       </div>
 
-      <!-- Grade pyramid recalculated from the current search and filter results. -->
+      <!-- Grade pyramid shows matching sends and separately marked active projects. -->
       <section id="filtered-pyramid-card" class="card chart-card filtered-pyramid-card" hidden>
         <h2>Grade pyramid</h2>
         <p id="filtered-pyramid-description"></p>
@@ -239,15 +245,18 @@
           The summary tiles show some important statistics: 
           the number of logged sends from the last 180 days, 
           my current level (see scoring rules below), 
+          my average projecting grade across active projects,
           hardest recent send, 
           my progress toward my yearly goal of routes graded 7a or harder,
           and my lifetime count of logged sends graded 7a or harder.
 
-          The charts show progression over time and currently valid sends by grade. 
+          The progression chart compares send scores with the average grade of
+          active projects. The other chart shows currently valid sends by grade.
 
-          Use the send-log search and filters to explore
-          logged climbs; the grade pyramid above the log updates to match your search and
-          filters.
+          Use the send-log search and filters to explore logged climbs; the grade
+          pyramid above the log updates to match. Active projects appear as grey
+          crosshatched segments in the same bars as sends.
+          Selecting a year shows sends only in the pyramid.
         </p>
         <p>
           The project log lists active routes being worked on. Projects are
@@ -269,6 +278,18 @@
           valid sends. If there are fewer than 10, remaining places count as
           5a (500) to penalize inactivity. The progression chart also shows the five highest-scoring
           valid FL and OS sends, using the same baseline for empty places.
+        </p>
+        <p>
+          Average projecting grade is the arithmetic mean of the base scores
+          for active project grades. It has no ascent-type bonus and does not
+          affect my send-based current level.
+        </p>
+        <p>
+          The progression chart's project line is based on dated snapshots of
+          active projects. Existing active projects are backfilled from their
+          recorded start dates using their current grades; previously abandoned
+          or promoted projects are excluded. Later grade edits apply
+          retroactively from the project's start date.
         </p>
       </section>
     </dialog>
