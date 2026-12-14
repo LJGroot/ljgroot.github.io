@@ -1204,6 +1204,18 @@ function renderTable() {
       renderTable();
     });
 
+    $("#clear-filters").addEventListener("click", () => {
+      selectedFilters.type.clear();
+      selectedFilters.style.clear();
+      selectedFilters.environment.clear();
+      selectedFilters.year.clear();
+      selectedFilters.grade.min = "";
+      selectedFilters.grade.max = "";
+      $("#search").value = "";
+      tablePage = 1;
+      renderTable();
+    });
+
     $(".filters").addEventListener("change", event => {
       /* Update a grade bound or toggle a checkbox, then redraw from page one. */
       const gradeBound = event.target.closest("input[data-grade-bound]");

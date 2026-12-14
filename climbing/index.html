@@ -128,7 +128,7 @@
           <h2>Send log</h2>
         </div>
 
-        <!-- app.js populates each filter dropdown with its available options. -->
+        <!-- app.js populates filter controls and handles resetting them. -->
         <div class="filters">
           <input id="search" placeholder='Search crag/route, "phrase", OR, -exclude'>
           <details data-filter="type">
@@ -151,6 +151,7 @@
             <summary>Year</summary>
             <div class="filter-options"></div>
           </details>
+          <button id="clear-filters" type="button" class="secondary">Clear filters</button>
         </div>
 
         <!-- Matching rows and pagination controls are updated by app.js. -->
