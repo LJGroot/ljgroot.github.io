@@ -4,6 +4,9 @@
   variables private instead of adding them to the global browser window.
 */
 (() => {
+  Chart.defaults.font.family =
+    '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+
   /* Read configuration supplied by the page; use an empty object as fallback. */
   const config = window.CLIMBING_CONFIG || {};
 
