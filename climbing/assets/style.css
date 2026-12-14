@@ -333,7 +333,19 @@ footer {
 }
 
 @media (max-width: 760px) {
-  .kpis,
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .kpis article {
+    padding: 12px;
+  }
+
+  .kpis strong {
+    font-size: 1.6rem;
+  }
+
   .grid {
     grid-template-columns: 1fr;
   }
