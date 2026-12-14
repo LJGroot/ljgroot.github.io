@@ -107,11 +107,14 @@
         </section>
       </div>
 
-      <!-- Grade pyramid showing every logged send at 7a or harder. -->
-      <section class="card chart-card pyramid-card">
+      <!-- Grade pyramid recalculated from the current search and filter results. -->
+      <section id="filtered-pyramid-card" class="card chart-card filtered-pyramid-card" hidden>
         <h2>Grade pyramid</h2>
-        <p> All logged sends ≥7a, split by ascent type and style.</p>
-        <canvas id="pyramid-chart"></canvas>
+        <p id="filtered-pyramid-description"></p>
+        <p id="filtered-pyramid-active-filters" class="filtered-pyramid-filters"></p>
+        <div id="filtered-pyramid-chart-container" class="filtered-pyramid-chart-container">
+          <canvas id="filtered-pyramid-chart" hidden></canvas>
+        </div>
       </section>
       
       <!-- Send log section, with import and editing controls available in admin. -->
@@ -206,15 +209,6 @@
         </div>
       </section>
 
-      <!-- Grade pyramid recalculated from the current search and filter results. -->
-      <section id="filtered-pyramid-card" class="card chart-card filtered-pyramid-card" hidden>
-        <h2>Filtered grade pyramid</h2>
-        <p id="filtered-pyramid-description"></p>
-        <p id="filtered-pyramid-active-filters" class="filtered-pyramid-filters"></p>
-        <div id="filtered-pyramid-chart-container" class="filtered-pyramid-chart-container">
-          <canvas id="filtered-pyramid-chart" hidden></canvas>
-        </div>
-      </section>
     </section>
   </main>
 

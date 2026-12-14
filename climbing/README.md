@@ -18,11 +18,10 @@ This folder contains code (HTML/CSS, JavaScript, and SQL) for a progression dash
   - highlight tiles:
     - number of valid sends, current level, hardest send, yearly goal
   - Progress chart comparing the overall top-ten score with a flash/onsight-only score
-  - Grade pyramid for logged sends 7a and harder, with one grade of headroom above the highest logged grade
-  - Valid-sends-by-grade chart with one grade of x-axis headroom above the highest valid send
+  - Valid-sends-by-grade chart with an x-axis spanning the lowest to highest valid send grade, without extra grade padding
   - Interactive table with logged sends
-  - Grade pyramid below the send log, always visible, with active filters listed
-    and a y-axis spanning one grade beyond matching sends at each end where available
+  - Grade pyramid above the send log, with active filters listed
+    and a y-axis spanning the grade range of matching sends
 - Score logic for sent routes:
   - Based on French grading system
     - base number grade (1 - 9)
@@ -154,15 +153,14 @@ If the page was deployed in the root folder, the page will be available at:
 
 The website files themselves do not contain your climbing data. The data is stored in Supabase. Only your signed-in account can add, update, or delete sends. The public dashboard intentionally makes the send date, gym/crag, route, grade, ascent type, style, and environment visible to anyone; it does not expose the associated user ID.
 
-## Note on filtering in dashboard tiles and grade pyramids
+## Note on hard-send counts and grade pyramids
 
-Current `app.js` syntax uses as a definition for hard sends routes graded 7a or harder. This is used for several dashboard tiles and as a bottom value for the grade pyramid. This can be changed in the `app.js` script. Remember to change text in corresponding `article` and `section` elements in both `index.html` and `admin.html` when doing so.
+The dashboard counts routes graded 7a or harder as hard sends. This threshold is used for the hard-send dashboard tiles and can be changed in `app.js`. Update the corresponding `article` elements in both `index.html` and `admin.html` if you change the threshold.
 
-The grade pyramid above the send log shows all logged sends graded 7a or harder.
-When any send-log search or filter (including the indoor/outdoor environment
-filter) is active, a second pyramid appears below the log with matching sends
-and a y-axis range extending one grade below the easiest matching send and one
-grade above the hardest, bounded by the available grades.
+The grade pyramid above the send log reflects the current send-log search and
+filters. With no filters active, it shows all logged sends. Its y-axis extends
+from the easiest recognised matching grade to the hardest, with no extra grade
+padding at either end.
 
 ## Note on updating existing set-ups
 

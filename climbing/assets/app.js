@@ -148,20 +148,6 @@
     return bestGrade;
   }
 
-  /* Return an axis ceiling one grade above the highest send within the visible range. */
-  function highestGradeWithHeadroomIndex(gradeSends, firstGradeIndex, fallbackGrade) {
-    const highestGradeIndex = gradeSends.reduce((highestIndex, send) => {
-      const sendGradeIndex = grades.indexOf(send.grade);
-      return sendGradeIndex >= firstGradeIndex
-        ? Math.max(highestIndex, sendGradeIndex)
-        : highestIndex;
-    }, -1);
-
-    return highestGradeIndex < firstGradeIndex
-      ? grades.indexOf(fallbackGrade)
-      : Math.min(highestGradeIndex + 1, grades.length - 1);
-  }
-
   /* Escape text before interpolating it into an HTML string. */
   function escapeHtml(value) {
     const div = document.createElement("div");
@@ -713,11 +699,11 @@ function renderTable() {
       return;
     }
 
-    /* Show the matching grade range plus one adjacent grade on each side. */
+    /* Show only the matching grade range. */
     const lowestGradeIndex = Math.min(...matchedGradeIndices);
     const highestGradeIndex = Math.max(...matchedGradeIndices);
-    const firstGradeIndex = Math.max(0, lowestGradeIndex - 1);
-    const lastGradeIndex = Math.min(grades.length - 1, highestGradeIndex + 1);
+    const firstGradeIndex = lowestGradeIndex;
+    const lastGradeIndex = highestGradeIndex;
     const pyramidGrades = grades
       .slice(firstGradeIndex, lastGradeIndex + 1)
       .reverse();
@@ -725,8 +711,7 @@ function renderTable() {
     const filterDescription = activeFilters.length
       ? `${filteredSends.length} matching sends`
       : `No filters are active · showing all ${filteredSends.length} logged sends`;
-    description.textContent =
-      `${filterDescription} · displaying ${grades[firstGradeIndex]}–${grades[lastGradeIndex]}.`;
+    description.textContent = `${filterDescription}.`;
     canvas.hidden = false;
     chartContainer.style.height = `${pyramidGrades.length * 30 + 110}px`;
     filteredPyramidChart = createPyramidChart(
@@ -884,23 +869,6 @@ function renderTable() {
       }
     }));
 
-    /* Show 7a through one grade above the highest logged grade, in descending order. */
-    const firstPyramidGradeIndex = grades.indexOf("7a");
-    const upperPyramidGradeIndex = highestGradeWithHeadroomIndex(
-      sends,
-      firstPyramidGradeIndex,
-      "8a"
-    );
-    const pyramidGrades = grades
-      .slice(firstPyramidGradeIndex, upperPyramidGradeIndex + 1)
-      .reverse();
-
-    charts.push(createPyramidChart(
-      $("#pyramid-chart"),
-      sends,
-      pyramidGrades
-    ));
-
     /* Initialise grade -> ascent type -> style counters to zero. */
     const gradeSendCounts = Object.fromEntries(
       grades.map(grade => [
@@ -938,13 +906,22 @@ function renderTable() {
       }))
     );
 
-    /* Keep the 6a lower limit and add one grade above the highest visible valid send. */
-    const firstValidGradeIndex = grades.indexOf("6a");
-    const upperValidGradeIndex = highestGradeWithHeadroomIndex(
-      validSends,
-      firstValidGradeIndex,
-      "8a"
-    );
+    /* Fit the x-axis to valid sends, retaining the old range when none are chartable. */
+    const validGradeRange = validSends.reduce((range, send) => {
+      const gradeIndex = grades.indexOf(send.grade);
+      return gradeIndex < 0
+        ? range
+        : {
+          min: Math.min(range.min, gradeIndex),
+          max: Math.max(range.max, gradeIndex)
+        };
+    }, { min: grades.length, max: -1 });
+    const xAxisBounds = validGradeRange.max < 0
+      ? { min: "6a", max: "8a" }
+      : {
+        min: grades[validGradeRange.min],
+        max: grades[validGradeRange.max]
+      };
 
     /* Build and save the stacked valid-sends-by-grade chart. */
     charts.push(new Chart($("#grade-chart"), {
@@ -959,8 +936,8 @@ function renderTable() {
         scales: {
           x: {
             stacked: true,
-            min: grades[firstValidGradeIndex],
-            max: grades[upperValidGradeIndex]
+            min: xAxisBounds.min,
+            max: xAxisBounds.max
           },
           y: {
             stacked: true,

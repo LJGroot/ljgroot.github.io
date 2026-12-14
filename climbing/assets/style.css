@@ -375,10 +375,6 @@ footer {
   }
 }
 
-.pyramid-card {
-  height: 460px;
-}
-
 .filtered-pyramid-card {
   height: auto;
   overflow: visible;
