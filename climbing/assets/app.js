@@ -813,7 +813,7 @@ function renderTable() {
             fill: true
           },
           {
-            label: "Flash + onsight top-five score",
+            label: "FL + OS top-five score",
             data: progressionByDate.map(point => point.flashScore),
             borderColor: "#B04A8F",
             backgroundColor: "#B04A8F20",
