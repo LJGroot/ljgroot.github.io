@@ -61,6 +61,7 @@
   /* These values are filled or updated after the application starts. */
   let supabase;
   let sends = [];
+  let projects = [];
   let charts = [];
   let filteredPyramidChart;
 
@@ -287,6 +288,26 @@
 
     sends = data || [];
     render();
+  }
+
+  /* Load only active projects from the public view or the user's private table. */
+  async function loadProjects() {
+    const tableName = readOnly ? "public_projects" : "projects";
+    let query = supabase.from(tableName).select("*");
+
+    if (!readOnly) {
+      query = query.eq("status", "active");
+    }
+
+    const { data, error } = await query.order("started_on", { ascending: false });
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    projects = data || [];
+    renderProjects();
   }
 
   /* Load this year's goal, falling back to the default when none has been saved. */
@@ -681,6 +702,75 @@ function renderTable() {
   }
 }
 
+  /* Render the active project list and attach admin-only lifecycle actions. */
+  function renderProjects() {
+    const rows = $("#project-rows");
+    const actionColumnCount = readOnly ? 0 : 1;
+    const columns = 6 + actionColumnCount;
+
+    rows.innerHTML = projects.length
+      ? projects.map(project => `
+        <tr>
+          <td>${formatDate(project.started_on)}</td>
+          <td>${escapeHtml(project.gym_crag)}</td>
+          <td>${project.environment === "indoor" ? "Indoor" : "Outdoor"}</td>
+          <td>${escapeHtml(project.route || "—")}</td>
+          <td>${escapeHtml(project.grade)}</td>
+          <td>${escapeHtml(project.style)}</td>
+          ${readOnly ? "" : `
+            <td class="project-actions">
+              <button type="button" class="secondary promote-project" data-id="${escapeHtml(project.id)}">Promote to send</button>
+              <button type="button" class="danger abandon-project" data-id="${escapeHtml(project.id)}">Abandon</button>
+            </td>
+          `}
+        </tr>
+      `).join("")
+      : `<tr><td colspan="${columns}">No active projects.</td></tr>`;
+
+    if (readOnly) return;
+
+    rows.querySelectorAll(".promote-project").forEach(button => {
+      button.onclick = () => {
+        const project = projects.find(item => String(item.id) === button.dataset.id);
+        if (project) openProjectPromotionDialog(project);
+      };
+    });
+
+    rows.querySelectorAll(".abandon-project").forEach(button => {
+      button.onclick = async () => {
+        const project = projects.find(item => String(item.id) === button.dataset.id);
+        if (!project) return;
+
+        const description =
+          `${project.route || "Unnamed route"} (${project.grade}) at ${project.gym_crag}`;
+        if (!window.confirm(`Abandon ${description}? It will be kept in the database but removed from the active log.`)) {
+          return;
+        }
+
+        button.disabled = true;
+        const { data, error } = await supabase
+          .from("projects")
+          .update({ status: "abandoned" })
+          .eq("id", project.id)
+          .eq("status", "active")
+          .select("id")
+          .maybeSingle();
+
+        if (error) {
+          alert(error.message);
+          button.disabled = false;
+          return;
+        }
+
+        if (!data) {
+          alert("This project is no longer active. The project log will be refreshed.");
+        }
+
+        await loadProjects();
+      };
+    });
+  }
+
   /* Update the filtered chart and its explanation for the current search/filter result. */
   function renderFilteredPyramid(filteredSends, activeFilters, searchIsValid) {
     const card = $("#filtered-pyramid-card");
@@ -995,6 +1085,27 @@ function renderTable() {
     $("#send-dialog").showModal();
   }
 
+  function openProjectDialog() {
+    $("#project-form").reset();
+    $("#project-started-on").value = new Date().toISOString().slice(0, 10);
+    $("#project-grade").value = "7a";
+    $("#project-form-message").textContent = "";
+    $("#save-project").disabled = false;
+    $("#project-dialog").showModal();
+  }
+
+  function openProjectPromotionDialog(project) {
+    $("#promote-project-id").value = project.id;
+    $("#promote-project-summary").textContent =
+      `${project.route || "Unnamed route"} · ${project.grade} · ${project.gym_crag}`;
+    $("#project-sent-on").value = new Date().toISOString().slice(0, 10);
+    $("#project-ascent-type").value = "RP";
+    $("#project-send-style").value = project.style;
+    $("#promote-project-message").textContent = "";
+    $("#confirm-promote-project").disabled = false;
+    $("#promote-project-dialog").showModal();
+  }
+
   /* Open the goal dialog with the current target prefilled. */
   function openGoalDialog() {
     /* Prepare the current-year goal form and display its dialog. */
@@ -1082,6 +1193,7 @@ function renderTable() {
 
     await loadYearlyGoal();
     await loadSends();
+    await loadProjects();
   }
 
   /* Configure controls, create the Supabase client, and initialise public or admin access. */
@@ -1089,6 +1201,9 @@ function renderTable() {
     if (!readOnly) {
       /* Build the grade dropdown from the shared grades array. */
       $("#grade").innerHTML = grades.map(grade =>
+        `<option value="${grade}">${grade}</option>`
+      ).join("");
+      $("#project-grade").innerHTML = grades.map(grade =>
         `<option value="${grade}">${grade}</option>`
       ).join("");
     }
@@ -1152,6 +1267,7 @@ function renderTable() {
     if (!readOnly) {
       /* Attach the two admin-only data-entry controls. */
       $("#new-send").onclick = () => openDialog();
+      $("#new-project").onclick = openProjectDialog;
       $("#edit-goal").onclick = openGoalDialog;
       $("#close-goal-dialog").onclick = () => $("#goal-dialog").close();
       $("#cancel-goal-dialog").onclick = () => $("#goal-dialog").close();
@@ -1190,6 +1306,59 @@ function renderTable() {
       /* Both dialog-close controls perform the same close() operation. */
       $("#close-dialog").onclick = () => $("#send-dialog").close();
       $("#cancel-dialog").onclick = () => $("#send-dialog").close();
+      $("#close-project-dialog").onclick = () => $("#project-dialog").close();
+      $("#cancel-project-dialog").onclick = () => $("#project-dialog").close();
+      $("#close-promote-project-dialog").onclick = () =>
+        $("#promote-project-dialog").close();
+      $("#cancel-promote-project-dialog").onclick = () =>
+        $("#promote-project-dialog").close();
+      $("#project-form").onsubmit = async event => {
+        event.preventDefault();
+        const saveButton = $("#save-project");
+        saveButton.disabled = true;
+
+        const item = {
+          started_on: $("#project-started-on").value,
+          gym_crag: $("#project-gym-crag").value.trim(),
+          route: $("#project-route").value.trim(),
+          grade: $("#project-grade").value,
+          style: $("#project-style").value,
+          environment: $("#project-environment").value
+        };
+
+        const { error } = await supabase.from("projects").insert(item);
+
+        if (error) {
+          $("#project-form-message").textContent = error.message;
+          saveButton.disabled = false;
+          return;
+        }
+
+        $("#project-dialog").close();
+        await loadProjects();
+      };
+      $("#promote-project-form").onsubmit = async event => {
+        event.preventDefault();
+
+        const submitButton = $("#confirm-promote-project");
+        submitButton.disabled = true;
+        const { error } = await supabase.rpc("promote_project_to_send", {
+          p_project_id: $("#promote-project-id").value,
+          p_sent_on: $("#project-sent-on").value,
+          p_ascent_type: $("#project-ascent-type").value,
+          p_style: $("#project-send-style").value
+        });
+
+        if (error) {
+          $("#promote-project-message").textContent = error.message;
+          submitButton.disabled = false;
+          return;
+        }
+
+        $("#promote-project-dialog").close();
+        await loadSends();
+        await loadProjects();
+      };
       $("#delete-send").onclick = async () => {
         /* Confirm destructive deletion and refresh the log after a successful delete. */
         const id = $("#send-id").value;

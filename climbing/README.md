@@ -22,6 +22,10 @@ This folder contains code (HTML/CSS, JavaScript, and SQL) for a progression dash
   - Interactive table with logged sends
   - Grade pyramid above the send log, with active filters listed
     and a y-axis spanning the grade range of matching sends
+- Project log below the send log, with active projects kept separate from sends.
+  Admin users can add projects, abandon them, or promote them to sends by
+  entering the send date, ascent type, and climbing style. Abandoned and promoted projects are
+  retained privately; only active projects appear on the public dashboard.
 - Score logic for sent routes:
   - Based on French grading system
     - base number grade (1 - 9)
@@ -151,7 +155,7 @@ If the page was deployed in the root folder, the page will be available at:
 
 ## Privacy
 
-The website files themselves do not contain your climbing data. The data is stored in Supabase. Only your signed-in account can add, update, or delete sends. The public dashboard intentionally makes the send date, gym/crag, route, grade, ascent type, style, and environment visible to anyone; it does not expose the associated user ID.
+The website files themselves do not contain your climbing data. The data is stored in Supabase. Only your signed-in account can add, update, or delete sends and manage projects. The public dashboard intentionally makes send details and active project details (gym/crag, route, grade, style, environment, and project start date) visible to anyone; it does not expose the associated user ID. Abandoned and promoted projects are not shown publicly.
 
 ## Note on hard-send counts and grade pyramids
 
@@ -203,6 +207,11 @@ If you already have a climbing tracker database that does not have the environme
 column, labels several known exact gym names `HS`, `Centraal`, `Noardwand`, `NCC`,
 `Rotterdam`, and `CN Amsterdam` as indoor, and labels other existing locations
 as outdoor. It also updates the public view used by the index dashboard.
+
+If your database already exists, run `supabase-projects-migration.sql` in the
+Supabase SQL Editor to create the projects table, public active-project view,
+and project-to-send promotion function. It can be rerun to update the
+promotion function.
 
 If the SQL data table is already set up, run this once to enable deletes for signed-in users:
 

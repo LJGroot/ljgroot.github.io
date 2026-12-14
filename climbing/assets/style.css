@@ -141,6 +141,33 @@ button.danger:hover { background: #7e1d1a; }
 .button-row { justify-content: flex-end; }
 .button-row .file-button { margin: 0; }
 
+.project-log {
+  margin-top: 18px;
+}
+
+.project-table-wrap {
+  overflow-x: auto;
+}
+
+.project-table {
+  min-width: 700px;
+}
+
+.project-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.project-actions button {
+  padding: 6px 9px;
+  font-size: .85rem;
+}
+
+.project-actions .danger {
+  margin-right: 0;
+}
+
 .dashboard-title {
   display: flex;
   align-items: center;
