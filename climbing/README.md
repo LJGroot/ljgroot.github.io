@@ -30,10 +30,10 @@ This folder contains code (HTML/CSS, JavaScript, and SQL) for a progression dash
   entering the send date, ascent type, and climbing style. Abandoned and promoted projects are
   retained privately; only active projects appear on the public dashboard. The
   average projecting grade tile uses the mean base score of active projects
-  without ascent-type bonuses. The chart backfills current active projects at
-  their recorded start dates using their current grades; later grade edits
-  update the history retroactively from that project's start date. Projects
-  already abandoned or promoted are excluded from the initial backfill.
+  without ascent-type or lead-style bonuses. The chart backfills current active
+  projects at their recorded start dates using their current grades; later
+  grade edits update the history retroactively from that project's start date.
+  Projects already abandoned or promoted are excluded from the initial backfill.
 - Score logic for sent routes:
   - Based on French grading system
     - base number grade (1 - 9)
@@ -49,6 +49,7 @@ This folder contains code (HTML/CSS, JavaScript, and SQL) for a progression dash
   - RP = base grade value
   - FL = base grade value plus 10
   - OS = base grade value plus 15
+  - Lead style (LD) adds 5 points; top-rope style (TR) adds no style bonus
   - Valid sends are those from the previous 180 days.
   - Current climbing level is based on the top 10 valid sends; unused slots
     are filled with the 5a baseline score (500), not zero.

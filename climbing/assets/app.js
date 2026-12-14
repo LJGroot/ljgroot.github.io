@@ -82,10 +82,11 @@
   /* The public index page sets this global boolean; admin.html does not. */
   const readOnly = window.CLIMBING_READ_ONLY === true;
 
-  /* Return a grade score plus the bonus associated with ascent type. */
+  /* Return a grade score plus ascent-type and lead-style bonuses. */
   const sendScore = send =>
     baseScores[send.grade] +
-    ({ RP: 0, FL: 10, OS: 15 }[send.ascent_type] || 0);
+    ({ RP: 0, FL: 10, OS: 15 }[send.ascent_type] || 0) +
+    (send.style === "LD" ? 5 : 0);
 
   /* Average a fixed-size score window, treating missing sends as the 5a baseline. */
   const averageScoreWithBaseline = (selectedSends, windowSize) => {
