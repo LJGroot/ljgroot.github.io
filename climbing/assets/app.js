@@ -116,13 +116,15 @@
     }).format(new Date(date + "T00:00:00"));
 
   const axisDateFormatter = new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
     month: "short",
     year: "2-digit"
   });
-  /* Use a shorter year on chart axes to keep date labels compact. */
+  /* Month and a two-digit year keep progression-chart labels compact. */
   const formatAxisDate = date =>
-    axisDateFormatter.format(new Date(date + "T00:00:00"));
+    axisDateFormatter
+      .formatToParts(new Date(date + "T00:00:00"))
+      .map(part => part.type === "year" ? `'${part.value}` : part.value)
+      .join("");
 
   /* Find the grade whose base score is closest to the supplied numerical score. */
   function nearestGrade(score) {
