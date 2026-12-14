@@ -33,6 +33,9 @@
   const FLASH_SCORE_WINDOW_SIZE = 5;
 
   const currentYear = new Date().getFullYear();
+  document.querySelectorAll(".current-year").forEach(element => {
+    element.textContent = currentYear;
+  });
   const DEFAULT_YEARLY_GOAL = 16;
 
   /* Mutable state for the table page and current yearly goal. */
@@ -1103,6 +1106,12 @@ function renderTable() {
 
     if (readOnly) {
       /* The public dashboard accesses public_sends and does not require login. */
+      $("#about-button").addEventListener("click", () =>
+        $("#about-dialog").showModal()
+      );
+      $("#close-about-dialog").addEventListener("click", () =>
+        $("#about-dialog").close()
+      );
       await showApp();
     } else {
       /* The admin page checks whether a Supabase session already exists. */

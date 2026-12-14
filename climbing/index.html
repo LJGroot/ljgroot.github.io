@@ -60,7 +60,17 @@
       <!-- Dashboard title, account greeting, and sign-out control. -->
       <div class="title-row">
         <div>
-          <h1>Climbing progression</h1>
+          <div class="dashboard-title">
+            <h1>Climbing progression</h1>
+            <button
+              id="about-button"
+              class="about-button"
+              type="button"
+              aria-label="About this dashboard"
+              aria-haspopup="dialog"
+              aria-controls="about-dialog"
+            >i</button>
+          </div>
           <p id="welcome"></p>
         </div>
         <button id="sign-out" class="secondary">Sign out</button>
@@ -186,10 +196,47 @@
       </section>
 
     </section>
+
+    <dialog id="about-dialog" class="about-dialog" aria-labelledby="about-title">
+      <div class="dialog-head">
+        <h2 id="about-title">About this dashboard</h2>
+        <button id="close-about-dialog" class="icon" type="button" aria-label="Close">×</button>
+      </div>
+
+      <section>
+        <h3>What this dashboard shows</h3>
+        <p>
+          The summary tiles show some important statitstics: the number of logged sends from the last 180 days, my current
+          level (see scoring rules below), hardest recent send, and progress toward my yearly goal of
+          routes graded 7a or harder. The charts show progression over time and currently
+          valid sends by grade. Use the send-log search and filters to explore
+          logged climbs; the grade pyramid updates to match your search and
+          filters.
+        </p>
+      </section>
+
+      <section>
+        <h3>How scoring works</h3>
+        <p>
+          French grades from 5a to 9c+ are ordered in six steps per number
+          grade. The base score starts at 500 for 5a and increases by
+          100 ÷ 6 (about 16.67) per step. Ascent type adds a bonus: RP +0,
+          flash (FL) +10, and on-sight (OS) +15. For example, a 7b is about
+          733.3 for RP, 743.3 for FL, or 748.3 for OS.
+        </p>
+        <p>
+          My current level is the average score of the 10 highest-scoring
+          valid sends. If there are fewer than 10, remaining places count as
+          5a (500). The progression chart also shows the five highest-scoring
+          valid FL and OS sends, using the same baseline for empty places.
+        </p>
+      </section>
+    </dialog>
+
   </main>
 
   <!-- Site footer. -->
-  <footer>© 2026 L.J. Groot</footer>
+  <footer>© <span class="current-year"></span> L.J. Groot</footer>
 
 <!-- Set public read-only mode before loading the shared dashboard script. -->
 <script>
