@@ -206,11 +206,25 @@
       <section>
         <h3>What this dashboard shows</h3>
         <p>
-          The summary tiles show some important statitstics: the number of logged sends from the last 180 days, my current
-          level (see scoring rules below), hardest recent send, and progress toward my yearly goal of
-          routes graded 7a or harder. The charts show progression over time and currently
-          valid sends by grade. Use the send-log search and filters to explore
-          logged climbs; the grade pyramid updates to match your search and
+          This dashboard shows my logged climbing sends, 
+          with a focus on progression over time and performance in harder grades. 
+          It is built using Supabase SQL for the database and authentication, 
+          and a combination of HTML, CSS, and JavaScript for the frond end.
+        </p>
+        <p>
+          There are summary tiles, charts, and a searchable send log. 
+
+          The summary tiles show some important statistics: 
+          the number of logged sends from the last 180 days, 
+          my current level (see scoring rules below), 
+          hardest recent send, 
+          my progress toward my yearly goal of routes graded 7a or harder,
+          and my lifetime count of logged sends graded 7a or harder.
+
+          The charts show progression over time and currently valid sends by grade. 
+
+          Use the send-log search and filters to explore
+          logged climbs; the grade pyramid above the log updates to match your search and
           filters.
         </p>
       </section>
@@ -227,7 +241,7 @@
         <p>
           My current level is the average score of the 10 highest-scoring
           valid sends. If there are fewer than 10, remaining places count as
-          5a (500). The progression chart also shows the five highest-scoring
+          5a (500) to penalize inactivity. The progression chart also shows the five highest-scoring
           valid FL and OS sends, using the same baseline for empty places.
         </p>
       </section>
