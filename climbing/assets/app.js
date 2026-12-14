@@ -336,6 +336,8 @@
     /* Update text in the summary-card elements. Goal count is also set here*/
     $("#valid-sends").textContent = validSends.length;
     $("#current-level").textContent = currentLevel;
+    $("#current-score").textContent =
+      currentScore === null ? "–" : currentScore.toFixed(1);
     $("#hardest-send").textContent = hardest
       ? `${hardest.grade} ${hardest.ascent_type}`
       : "–";
