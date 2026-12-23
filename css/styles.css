@@ -119,6 +119,12 @@ nav a.active {
     cursor: pointer;
 }
 
+.nav-toggle-icon {
+    display: inline-block;
+    font-size: 1.25em;
+    line-height: 1;
+}
+
 /* Mobile: hide nav by default, show when toggled */
 @media (max-width: 600px) {
     .nav-toggle {
